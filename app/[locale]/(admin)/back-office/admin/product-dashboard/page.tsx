@@ -1,6 +1,6 @@
 import { BooleanState, Category } from "@/generated/prisma/enums";
 import { database } from "@/lib/prisma";
-import { Package, CheckCircle, TrendingUp, ShieldAlert } from "lucide-react";
+import { Pill, CheckCircle2, TrendingUp, ShieldAlert, Layers } from "lucide-react";
 import ProductDashboardClient from "./ProductDashboardClient";
 import { getTranslations } from "next-intl/server";
 import { translations } from "@/lib/translation";
@@ -100,106 +100,135 @@ export default async function ProductDashboardPage({
     isPrescription: p.isPrescription === BooleanState.TRUE,
   }));
 
-  const stats = {
-    totalProducts,
-    activeCount,
-    inactiveCount,
-    prescriptionCount,
-    totalViews,
-    prescriptionPct:
-      totalProducts > 0
-        ? Math.round((prescriptionCount / totalProducts) * 100)
-        : 0,
-  };
+  const activePct =
+    totalProducts > 0 ? Math.round((activeCount / totalProducts) * 100) : 0;
+  const prescriptionPct =
+    totalProducts > 0
+      ? Math.round((prescriptionCount / totalProducts) * 100)
+      : 0;
 
   return (
-    <main className="min-h-screen bg-gray-50/50 p-6 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-6">
-          <h1 className="text-3xl font-extrabold text-gray-900">
-            {t(translations.productDashboard)}
-          </h1>
-          <p className="text-gray-500 mt-1">
-            {t(translations.analyticsFor)}{" "}
-            <span className="font-bold text-primary">
-              {selectedCategory ? t(selectedCategory) : t(translations.allCategories)}
-            </span>
-            {selectedIsActive && (
-              <>
-                {" · "}
-                <span className="font-bold text-primary">
-                  {selectedIsActive === "TRUE"
-                    ? t(translations.activeOnly)
-                    : t(translations.inactiveOnly)}
-                </span>
-              </>
-            )}
-          </p>
+    <main className="min-h-screen bg-slate-50/50 p-4 sm:p-6 md:p-8">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                Analytics & Insights
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {t(translations.productDashboard)}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
+              {t(translations.analyticsFor)}{" "}
+              <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
+                {selectedCategory
+                  ? t(selectedCategory)
+                  : t(translations.allCategories)}
+              </span>
+              {selectedIsActive && (
+                <>
+                  {" · "}
+                  <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+                    {selectedIsActive === "TRUE"
+                      ? t(translations.activeOnly)
+                      : t(translations.inactiveOnly)}
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
         </div>
 
-        {/* Stats Cards (Server-rendered) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-500 mb-1">
+        {/* ── 4 Executive Stat Cards ─────────────────────────────────── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          {/* Card 1: Total Products */}
+          <div className="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 hover:shadow-md hover:-translate-y-0.5 transition-all">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 {t(translations.totalProducts)}
-              </p>
-              <h2 className="text-3xl font-bold text-gray-900">
-                {totalProducts}
-              </h2>
+              </span>
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center">
+                <Pill className="w-5 h-5" />
+              </div>
             </div>
-            <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
-              <Package className="w-6 h-6" />
+            <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+              {totalProducts.toLocaleString()}
+            </div>
+            <div className="mt-2 text-xs text-slate-400 font-medium">
+              ລາຍການຢາທັງໝົດໃນຄັງ
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-500 mb-1">
+
+          {/* Card 2: Active Products */}
+          <div className="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 hover:shadow-md hover:-translate-y-0.5 transition-all">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 {t(translations.activeProducts)}
-              </p>
-              <h2 className="text-3xl font-bold text-gray-900">
-                {activeCount}
-              </h2>
-              <p className="text-xs text-gray-400 mt-1">
-                {inactiveCount} {t(translations.inactive).toLowerCase()}
-              </p>
+              </span>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
             </div>
-            <div className="p-3 bg-green-50 text-green-600 rounded-xl">
-              <CheckCircle className="w-6 h-6" />
+            <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+              {activeCount.toLocaleString()}
+            </div>
+            <div className="mt-2 flex items-center justify-between text-xs">
+              <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                {activePct}% ເປີດໃຊ້ງານ
+              </span>
+              <span className="text-slate-400 font-medium">
+                {inactiveCount} ປິດໃຊ້ງານ
+              </span>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-500 mb-1">
+
+          {/* Card 3: Prescription Required (Rx) */}
+          <div className="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 hover:shadow-md hover:-translate-y-0.5 transition-all">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 {t(translations.prescriptionRequired)}
-              </p>
-              <h2 className="text-3xl font-bold text-gray-900">
-                {prescriptionCount}
-              </h2>
-              <p className="text-xs text-gray-400 mt-1">
-                {stats.prescriptionPct}{t(translations.pctOfTotal)}
-              </p>
+              </span>
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
             </div>
-            <div className="p-3 bg-red-50 text-red-600 rounded-xl">
-              <ShieldAlert className="w-6 h-6" />
+            <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+              {prescriptionCount.toLocaleString()}
+            </div>
+            <div className="mt-2 flex items-center justify-between text-xs">
+              <span className="font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md">
+                {prescriptionPct}% ຂອງທັງໝົດ
+              </span>
+              <span className="text-slate-400 font-medium">
+                ຕ້ອງມີໃບສັ່ງແພດ
+              </span>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-500 mb-1">
+
+          {/* Card 4: Views */}
+          <div className="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 hover:shadow-md hover:-translate-y-0.5 transition-all">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 {t(translations.views)}
-              </p>
-              <h2 className="text-3xl font-bold text-gray-900">
-                {totalViews.toLocaleString()}
-              </h2>
+              </span>
+              <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center">
+                <TrendingUp className="w-5 h-5" />
+              </div>
             </div>
-            <div className="p-3 bg-purple-50 text-purple-600 rounded-xl">
-              <TrendingUp className="w-6 h-6" />
+            <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+              {totalViews.toLocaleString()}
+            </div>
+            <div className="mt-2 text-xs text-slate-400 font-medium">
+              ຍອດການເຂົ້າຊົມທັງໝົດ
             </div>
           </div>
         </div>
 
-        {/* Client component handles Filter + Charts */}
+        {/* Client component handles Filter + Charts + Table */}
         <ProductDashboardClient
           categoryChartData={categoryChartData}
           activeStatusChartData={activeStatusChartData}

@@ -83,13 +83,17 @@ export default function ProductPage() {
 
   const handleSaveProduct = async (formData: any) => {
     showProcessing();
-    if (selectedProduct) {
-      await api.put(`/products/${selectedProduct.id}`, formData);
-    } else {
-      await api.post("/products", formData);
+    try {
+      if (selectedProduct) {
+        await api.put(`/products/${selectedProduct.id}`, formData);
+      } else {
+        await api.post("/products", formData);
+      }
+      setIsModalOpen(false);
+      reloadData();
+    } catch {
+      // Error alert handled by Axios interceptor
     }
-    setIsModalOpen(false);
-    reloadData();
   };
 
   const handleApplyFilters = () => {

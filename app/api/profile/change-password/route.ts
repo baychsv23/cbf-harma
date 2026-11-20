@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth"; // your NextAuth config
 import { database } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { handleApiAction } from "@/lib/handleApiAction";
-import { getAuth } from "@/lib/requirePermission";
+import { requireAuth } from "@/lib/requirePermission";
 import { ApiError } from "@/lib/api-error";
 import { translations } from "@/lib/translation";
 import { getRequestLocale } from "@/lib/getRequestLocale";
@@ -17,9 +17,7 @@ export async function POST(request: NextRequest) {
         locale,
     });
     return handleApiAction(async () => {
-        const session = await getAuth()
-
-        if (!session) throw new ApiError(translations.unauthorized, 401)
+        const session = await requireAuth();
 
         // 2. Get body
         const { currentPassword, newPassword } = await request.json();

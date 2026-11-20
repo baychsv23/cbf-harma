@@ -58,6 +58,8 @@ export default function ProfilePage() {
         confirmPassword: "",
       });
       formRef.current?.reset();
+    } catch {
+      // Error alert handled by Axios interceptor + ApiAlertHandler
     } finally {
       setIsSubmitting(false);
     }

@@ -9,7 +9,7 @@ export default function LanguageSwitcher() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams();
-  const currentLocale = params.locale as string;
+  const currentLocale = (params.locale as string) || "lo";
   const t = useTranslations();
 
   const handleLanguageChange = (locale: string) => {
@@ -17,29 +17,31 @@ export default function LanguageSwitcher() {
   };
 
   return (
-    <div className="flex gap-1 md:gap-2">
-      {/* ปุ่มภาษาไทย */}
-      <button
-        onClick={() => handleLanguageChange("en")}
-        className={`flex items-center px-2 py-2 md:px-3 md:py-2 rounded-md text-sm font-medium transition-colors ${currentLocale === "en"
-          ? "bg-primary text-white"
-          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-          }`}
-      >
-        <span className="fi fi-us md:mr-2"></span> {/* ธงโชว์ทั้งคู่ แต่เว้นระยะ mr-2 แค่บน desktop */}
-        <span className="hidden md:inline">{t(translations.english)}</span>
-      </button>
-
-      {/* ปุ่มภาษาลาว */}
+    <div className="flex items-center p-1 bg-emerald-950/60 rounded-xl border border-emerald-800/60 shadow-2xs backdrop-blur-sm">
       <button
         onClick={() => handleLanguageChange("lo")}
-        className={`flex items-center px-2 py-2 md:px-3 md:py-2 rounded-md text-sm font-medium transition-colors ${currentLocale === "lo"
-          ? "bg-primary text-white"
-          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-          }`}
+        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+          currentLocale === "lo"
+            ? "bg-white text-emerald-900 shadow-xs"
+            : "text-emerald-200/80 hover:text-white"
+        }`}
+        title={t(translations.lao)}
       >
-        <span className="fi fi-la md:mr-2"></span>
-        <span className="hidden md:inline">{t(translations.lao)}</span>
+        <span className="fi fi-la rounded-xs"></span>
+        <span className="hidden sm:inline">{t(translations.lao)}</span>
+      </button>
+
+      <button
+        onClick={() => handleLanguageChange("en")}
+        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+          currentLocale === "en"
+            ? "bg-white text-emerald-900 shadow-xs"
+            : "text-emerald-200/80 hover:text-white"
+        }`}
+        title={t(translations.english)}
+      >
+        <span className="fi fi-us rounded-xs"></span>
+        <span className="hidden sm:inline">{t(translations.english)}</span>
       </button>
     </div>
   );

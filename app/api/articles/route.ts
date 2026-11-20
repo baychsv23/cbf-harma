@@ -19,8 +19,7 @@ export async function GET(request: NextRequest) {
     locale,
   });
   return handleApiAction(async () => {
-    const session = await requirePermission(Permission.ARTICLE_VIEW);
-    if (!session) throw new ApiError(translations.forbidden, 403);
+    await requirePermission(Permission.ARTICLE_VIEW);
     const searchParams = request.nextUrl.searchParams;
     const { page, limit } = getPaginationParams(searchParams);
     const title = searchParams.get("title");
@@ -88,7 +87,6 @@ export async function POST(request: NextRequest) {
     // 1. ตรวจสอบสิทธิ์ (ใช้ Permission.ARTICLE_CREATE)
     const session = await requirePermission(Permission.ARTICLE_CREATE);
     const body = await request.json();
-    if (!session) throw new ApiError(translations.forbidden, 403);
     const creator = session.user.id;
 
     // 2. Validate ข้อมูลที่จำเป็นต้องมี

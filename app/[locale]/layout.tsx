@@ -9,6 +9,7 @@ import "./globals.css";
 
 import SessionProvider from "@/components/provider/SessionProvider";
 import { getMessages } from "next-intl/server";
+import { getAuth } from "@/lib/requirePermission";
 import { ApiAlertHandler } from "@/components/ApiAlertHandler";
 
 const notoSansLao = Noto_Sans_Lao({
@@ -53,7 +54,10 @@ export default async function RootLayout({
     notFound();
   }
 
-  const messages = await getMessages();
+  const [messages, session] = await Promise.all([
+    getMessages(),
+    getAuth(),
+  ]);
 
   return (
     <html lang={locale}>
@@ -69,7 +73,7 @@ export default async function RootLayout({
           speed={200}
           shadow="0 0 16px rgba(16, 185, 129, 0.9)"
         />
-        <SessionProvider>
+        <SessionProvider session={session} >
           <NextIntlClientProvider locale={locale} messages={messages}>
             <ApiAlertHandler />
             {children}

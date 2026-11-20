@@ -5,13 +5,14 @@ import {
   Stethoscope,
   FileText,
   Pill,
-  Newspaper,
+  Megaphone,
   Server,
-  LucideMove3d,
   Info,
+  BarChart3,
+  TrendingUp,
 } from "lucide-react";
 import { translations } from "./translation";
-import { Permission } from "@/generated/prisma/enums";
+import { Permission, Role } from "@/generated/prisma/enums";
 
 // Icon mapping for menu items
 export const ICON_MAP: Record<string, any> = {
@@ -21,6 +22,9 @@ export const ICON_MAP: Record<string, any> = {
   product: Pill,
   symptom: Stethoscope,
   article: FileText,
+  announcement: Megaphone,
+  productDashboard: BarChart3,
+  articleDashboard: TrendingUp,
   service: Server,
   about: Info,
 
@@ -34,7 +38,7 @@ export const ICON_MAP: Record<string, any> = {
   RESPIRATORY: Pill,
   ANTI_ALLERGIC: Pill,
   EFFECTIVE_TO_PSYCHOTIC: Pill,
-  ANESTHETICS: Pill, // เพิ่มเติมจาก JSON แปลภาษา
+  ANESTHETICS: Pill,
   ANALGESIC_ANTIPYRETIC: Pill,
   VITAMINS_MINERALS: Pill,
   DISINFECTANTS_ANTISEPTIC: Pill,
@@ -45,6 +49,7 @@ export const ICON_MAP: Record<string, any> = {
   HEALTH_KNOWLEDGE: FileText,
   ACTIVITY: FileText,
 };
+
 // Color themes for different menu categories
 export const COLOR_THEMES: Record<
   string,
@@ -81,11 +86,19 @@ export const COLOR_THEMES: Record<
     icon: "group-hover:text-primary-600",
   },
 };
+
 // Menu item type definition
 export type MenuItem = {
   title: string;
   href?: string;
-  children?: { title: string; href: string }[];
+  permission?: Permission;
+  adminOnly?: boolean;
+  children?: {
+    title: string;
+    href: string;
+    permission?: Permission;
+    adminOnly?: boolean;
+  }[];
 };
 
 // Common public menu items
@@ -123,62 +136,130 @@ export const COMMON_PUBLIC: MenuItem[] = [
   },
 ];
 
-// Role-based menu configurations
+// ─────────────────────────────────────────────────────────────────────────────
+// Master Back-Office Menu Order (Sorted strictly by daily usage frequency)
+// 1. Home Overview
+// 2. Products (Daily core operations - most frequently used)
+// 3. Articles & News (Daily marketing / health publications)
+// 4. Symptoms (Medical clinical mapping)
+// 5. Announcements (Banners & notices)
+// 6. Dashboards (Reports & analytics)
+// 7. Accounts (Admin user management - occasional)
+// ─────────────────────────────────────────────────────────────────────────────
+export const BACKOFFICE_MENUS: MenuItem[] = [
+  {
+    title: translations.home,
+    href: "/back-office",
+  },
+  {
+    title: translations.product,
+    href: "/back-office/products",
+    permission: Permission.PRODUCT_VIEW,
+  },
+  {
+    title: translations.article,
+    href: "/back-office/articles",
+    permission: Permission.ARTICLE_VIEW,
+  },
+  {
+    title: translations.symptom,
+    href: "/back-office/symptoms",
+    permission: Permission.SYMPTOM_VIEW,
+  },
+  {
+    title: translations.announcement,
+    href: "/back-office/announcements",
+    permission: Permission.ANNOUNCEMENT_VIEW,
+  },
+  {
+    title: translations.dashboard,
+    adminOnly: true,
+    children: [
+      {
+        title: translations.productDashboard,
+        href: "/back-office/admin/product-dashboard",
+      },
+      {
+        title: translations.articleDashboard,
+        href: "/back-office/admin/article-dashboard",
+      },
+    ],
+  },
+  {
+    title: translations.account,
+    href: "/back-office/accounts",
+    adminOnly: true,
+  },
+];
+
+/**
+ * Filter Back-Office menus based on user role and permissions.
+ * Fixed Order Guarantee: Order always matches BACKOFFICE_MENUS regardless of
+ * how permissions were saved in the user's database record.
+ */
+export function getAuthorizedBackofficeMenus(
+  userRole?: string,
+  userPermissions: string[] = [],
+): MenuItem[] {
+  const isAdmin = userRole === Role.ADMIN;
+  const permSet = new Set(userPermissions);
+
+  return BACKOFFICE_MENUS.filter((item) => {
+    // Admin has access to all items
+    if (isAdmin) return true;
+
+    // Admin only item - hide from non-admin
+    if (item.adminOnly) return false;
+
+    // Check children if any
+    if (item.children) {
+      const allowedChildren = item.children.filter((child) => {
+        if (child.adminOnly) return false;
+        if (!child.permission) return true;
+        return permSet.has(child.permission);
+      });
+      return allowedChildren.length > 0;
+    }
+
+    // Permission-based item
+    if (item.permission) {
+      return permSet.has(item.permission);
+    }
+
+    // Default item accessible by all logged in staff (e.g. Home)
+    return true;
+  }).map((item) => {
+    // If not admin, sanitize children to only those permitted
+    if (!isAdmin && item.children) {
+      return {
+        ...item,
+        children: item.children.filter((child) => {
+          if (child.adminOnly) return false;
+          if (!child.permission) return true;
+          return permSet.has(child.permission);
+        }),
+      };
+    }
+    return item;
+  });
+}
+
+// Backwards compatibility aliases
 export const ROLE_MENUS = {
-  ADMIN: [
-    {
-      title: translations.dashboard,
-      children: [
-        {
-          title: translations.articleDashboard,
-          href: "/back-office/admin/article-dashboard",
-        },
-        {
-          title: translations.productDashboard,
-          href: "/back-office/admin/product-dashboard",
-        },
-      ],
-    },
-    { title: translations.account, href: "/back-office/accounts" },
-    { title: translations.product, href: "/back-office/products" },
-    { title: translations.symptom, href: "/back-office/symptoms" },
-    { title: translations.article, href: "/back-office/articles" },
-    { title: translations.announcement, href: "/back-office/announcements" },
-  ],
+  ADMIN: BACKOFFICE_MENUS,
 };
 
-// Permission-based menu configurations
 export const PERMISSION_MENUS: Record<string, MenuItem[]> = {
+  [Permission.PRODUCT_VIEW]: [
+    { title: translations.product, href: "/back-office/products" },
+  ],
   [Permission.ARTICLE_VIEW]: [
     { title: translations.article, href: "/back-office/articles" },
   ],
   [Permission.SYMPTOM_VIEW]: [
     { title: translations.symptom, href: "/back-office/symptoms" },
   ],
-  [Permission.PRODUCT_VIEW]: [
-    { title: translations.product, href: "/back-office/products" },
-  ],
   [Permission.ANNOUNCEMENT_VIEW]: [
     { title: translations.announcement, href: "/back-office/announcements" },
   ],
-};
-
-// Dropdown group configurations
-export const DROPDOWN_GROUPS = {
-  // clinical: {
-  //   title: translations.manage, // Or a new "Clinical" translation key
-  //   permissions: [Permission.PRODUCT_VIEW, Permission.SYMPTOM_VIEW],
-  //   items: [
-  //     {
-  //       permissions: [Permission.SYMPTOM_VIEW],
-  //       title: translations.symptom, // Map to translations.symptom
-  //       href: "/symptoms",
-  //     },
-  //     {
-  //       permissions: [Permission.PRODUCT_VIEW],
-  //       title: translations.article, // Map to translations.article
-  //       href: "/products",
-  //     },
-  //   ],
-  // },
 };

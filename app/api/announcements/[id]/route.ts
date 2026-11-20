@@ -22,8 +22,7 @@ export async function PUT(request: NextRequest,
     });
     return handleApiAction(async () => {
         const { id } = await params;
-        const session = await requirePermission(Permission.ANNOUNCEMENT_UPDATE);
-        if (!session) throw new ApiError(translations.forbidden, 403)
+        await requirePermission(Permission.ANNOUNCEMENT_UPDATE);
 
         const { image, imagePublicId, isPublic } = await request.json();
 
@@ -32,14 +31,7 @@ export async function PUT(request: NextRequest,
             throw new ApiError(translations.notFound, 404)
         }
         if (image && image !== record.imagePublicId) {
-            try {
-                const publicId = record.imagePublicId
-                if (publicId) {
-                    await deleteFromCloudinary(publicId);
-                }
-            } catch (error) {
-                logger.error("Cloudinary Delete Error:", error);
-            }
+            await deleteFromCloudinary(record.imagePublicId);
         }
         const updated = await database.announcement.update({
             where: { id },
@@ -63,20 +55,17 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     });
     return handleApiAction(async () => {
         // 1. Check Permission
-        const session = await requirePermission(Permission.ANNOUNCEMENT_DELETE);
-        if (!session) throw new ApiError(translations.forbidden, 403)
+        await requirePermission(Permission.ANNOUNCEMENT_DELETE);
         const { id } = await params;
 
         // 2. Get Record to find Image Public ID
-        const record = await getAnnouncementById(id, { select: { image: true, imagePublicId: true } })
+        const record = await getAnnouncementById(id, { select: { image: true, imagePublicId: true } });
         if (!record) {
-            throw new ApiError(translations.notFound, 404)
+            throw new ApiError(translations.notFound, 404);
         }
 
         // 3. Delete Image from Cloud (if exists)
-        if (record.imagePublicId) {
-            await deleteFromCloudinary(record.imagePublicId);
-        }
+        await deleteFromCloudinary(record.imagePublicId);
 
         // 4. Delete Record from DB
         await database.announcement.delete({
@@ -91,4 +80,4 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
             message: t(translations.deletedSuccess),
         };
     }, t);
-}
+}

@@ -20,8 +20,7 @@ export async function PUT(
   return handleApiAction(async () => {
     const { id } = await params;
     const body = await request.json();
-    const session = await requirePermission(Permission.SYMPTOM_UPDATE);
-    if (!session) throw new ApiError(translations.forbidden, 403)
+    await requirePermission(Permission.SYMPTOM_UPDATE);
 
     const updated = await database.symptom.update({
       where: { id: id },
@@ -49,8 +48,7 @@ export async function DELETE(
   });
   return handleApiAction(async () => {
     const { id } = await params;
-    const session = await requirePermission(Permission.SYMPTOM_DELETE);
-    if (!session) throw new ApiError(translations.forbidden, 403)
+    await requirePermission(Permission.SYMPTOM_DELETE);
     await database.symptom.delete({ where: { id: id } });
 
     revalidateTag("symptoms", { expire: 0 });

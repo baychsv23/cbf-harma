@@ -1,8 +1,11 @@
-import Link from "next/link";
+import { Link } from "@/i18n/routing";
 import Image from "next/image";
-import { Home, ArrowLeft, Package, Newspaper, HelpCircle } from "lucide-react";
+import { Home, Package, Newspaper, HelpCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export default function NotFound() {
+  const t = useTranslations("notFoundPage");
+
   return (
     <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-emerald-50/60 via-white to-primary-50/40 overflow-hidden font-sans">
       {/* Decorative ambient background glows */}
@@ -33,7 +36,7 @@ export default function NotFound() {
           {/* Badge */}
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-800 text-xs sm:text-sm font-semibold tracking-wide mb-4">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            404 • Page Not Found
+            {t("badge")}
           </div>
 
           {/* Big Gradient 404 */}
@@ -43,17 +46,13 @@ export default function NotFound() {
             </h1>
           </div>
 
-          {/* Title & Description (Bilingual Lao / English) */}
+          {/* Title & Description */}
           <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mt-2">
-            ບໍ່ພົບໜ້າທີ່ທ່ານຕ້ອງການ
+            {t("title")}
           </h2>
-          <p className="text-xs sm:text-sm font-medium text-emerald-700/80 mt-0.5">
-            Oops! The page you are looking for does not exist.
-          </p>
 
           <p className="mt-3 text-sm text-gray-500 max-w-md mx-auto leading-relaxed">
-            ໜ້າເວັບທີ່ທ່ານກຳລັງຊອກຫາອາດຈະຖືກຍ້າຍ, ລຶບ ຫຼື ບໍ່ມີຢູ່ໃນລະບົບ
-            ກະລຸນາກວດສອບ URL ອີກຄັ້ງ ຫຼື ກັບຄືນສູ່ໜ້າຫຼັກ
+            {t("subtitle")}
           </p>
 
           {/* Actions */}
@@ -63,38 +62,38 @@ export default function NotFound() {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-6 py-3 text-white text-sm font-medium hover:bg-primary-700 active:scale-[0.98] shadow-md shadow-primary-900/10 transition-all"
             >
               <Home size={17} />
-              <span>ກັບຄືນໜ້າຫຼັກ (Home)</span>
+              <span>{t("backHome")}</span>
             </Link>
 
             <Link
-              href="/lo/cbf/products"
+              href="/cbf/products"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-gray-50/80 px-6 py-3 text-gray-700 text-sm font-medium hover:bg-gray-100 hover:text-gray-900 active:scale-[0.98] transition-all"
             >
               <Package size={17} />
-              <span>ເບິ່ງສິນຄ້າ (Products)</span>
+              <span>{t("viewProducts")}</span>
             </Link>
           </div>
 
           {/* Helpful Quick Links */}
           <div className="mt-8 pt-6 border-t border-gray-100">
             <p className="text-xs text-gray-400 font-medium mb-3">
-              ລິ້ງທີ່ເປັນປະໂຫຍດ (Quick Links)
+              {t("quickLinks")}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-emerald-800">
               <Link
-                href="/lo/cbf/articles/news"
+                href="/cbf/articles"
                 className="inline-flex items-center gap-1 hover:underline hover:text-primary-600"
               >
                 <Newspaper size={13} />
-                ຂ່າວສານ & ກິດຈະກຳ
+                {t("news")}
               </Link>
               <span className="text-gray-300">•</span>
               <Link
-                href="/lo/cbf/about"
+                href="/cbf/about"
                 className="inline-flex items-center gap-1 hover:underline hover:text-primary-600"
               >
                 <HelpCircle size={13} />
-                ກ່ຽວກັບພວກເຮົາ
+                {t("about")}
               </Link>
             </div>
           </div>
@@ -102,7 +101,7 @@ export default function NotFound() {
 
         {/* Footer */}
         <p className="mt-6 text-center text-xs text-gray-400">
-          © {new Date().getFullYear()} CBF Pharma Co., Ltd. All rights reserved.
+          © {new Date().getFullYear()} CBF Pharma Co., Ltd. {t("copyright")}
         </p>
       </div>
     </div>

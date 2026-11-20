@@ -113,12 +113,16 @@ export default function SymptomPage() {
 
     if (formData) {
       showProcessing();
-      if (symptom) {
-        await api.put(`/symptoms/${symptom.id}`, formData);
-      } else {
-        await api.post("/symptoms", formData);
+      try {
+        if (symptom) {
+          await api.put(`/symptoms/${symptom.id}`, formData);
+        } else {
+          await api.post("/symptoms", formData);
+        }
+        reloadData();
+      } catch {
+        // Error alert handled by Axios interceptor
       }
-      reloadData();
     }
   };
 
@@ -132,8 +136,12 @@ export default function SymptomPage() {
 
     if (isConfirmed) {
       showProcessing();
-      await api.delete(`/symptoms/${symptom.id}`);
-      reloadData();
+      try {
+        await api.delete(`/symptoms/${symptom.id}`);
+        reloadData();
+      } catch {
+        // Error alert handled by Axios interceptor
+      }
     }
   };
 

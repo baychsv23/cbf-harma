@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api-error";
 import { getAccountById } from "@/lib/getDataById";
 import { getRequestLocale } from "@/lib/getRequestLocale";
 import { handleApiAction } from "@/lib/handleApiAction";
-import { getAuth, requirePermission } from "@/lib/requirePermission";
+import { requireAdmin } from "@/lib/requirePermission";
 import { translations } from "@/lib/translation";
 import { getTranslations } from "next-intl/server";
 import { NextRequest } from "next/server";
@@ -18,11 +18,7 @@ export async function GET(
     locale,
   });
   return handleApiAction(async () => {
-    const session = await getAuth();
-    if (!session) throw new ApiError(translations.forbidden, 403);
-    if (session.user.role !== Role.ADMIN) {
-      throw new ApiError(translations.forbidden, 403);
-    }
+    await requireAdmin();
     const { id } = await params;
 
     const account = await getAccountById(id, {

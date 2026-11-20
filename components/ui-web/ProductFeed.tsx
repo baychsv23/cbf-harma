@@ -52,6 +52,8 @@ export default function ProductFeed({
 
         setHasMore(data.pagination.hasNext);
       }
+    } catch (error) {
+      console.error("Failed to fetch products:", error);
     } finally {
       setIsLoading(false);
     }

@@ -26,8 +26,6 @@ export async function PUT(
     const { symptomIds } = body;
 
     const session = await requirePermission(Permission.PRODUCT_UPDATE);
-
-    if (!session) throw new ApiError(translations.forbidden, 403);
     const updatedById = session.user.id;
 
     if (body.isActive) {
@@ -57,14 +55,7 @@ export async function PUT(
       body.productImage &&
       body.productImage !== existingProduct.productImage
     ) {
-      try {
-        const publicId = existingProduct.productImagePublicId;
-        if (publicId) {
-          await deleteFromCloudinary(publicId);
-        }
-      } catch (error) {
-        logger.error("Cloudinary Delete Error:", error);
-      }
+      await deleteFromCloudinary(existingProduct.productImagePublicId);
     }
 
     const updated = await database.product.update({

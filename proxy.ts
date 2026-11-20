@@ -94,7 +94,7 @@ export async function proxy(request: NextRequest) {
   if (isAuthRoute(pathWithoutLocale)) {
     const token = await getToken({
       req: request,
-      secret: process.env.NEXT_AUTH_SECRET,
+      secret: process.env.NEXTAUTH_SECRET,
     });
     if (token) return NextResponse.redirect(new URL(`/${locale}`, request.url));
     return intlMiddleware(request);
@@ -111,7 +111,7 @@ export async function proxy(request: NextRequest) {
     const { config } = matchedRoute;
     const token = await getToken({
       req: request,
-      secret: process.env.NEXT_AUTH_SECRET,
+      secret: process.env.NEXTAUTH_SECRET,
     });
 
     // Authentication required

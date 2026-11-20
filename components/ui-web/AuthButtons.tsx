@@ -32,23 +32,23 @@ export default function AuthButtons() {
       <div className="relative" ref={dropdownRef}>
         <button
           onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-          className="flex items-center gap-1.5 md:gap-2 px-2 md:px-4 py-1 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+          className="flex items-center gap-2 px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-xl transition-all shadow-2xs group focus:outline-none"
         >
-          {/* ปรับขนาด Avatar เล็กลงนิดหน่อยบนมือถือ */}
-          <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-linear-to-br from-primary-500 to-secondary-600 flex items-center justify-center text-white font-semibold text-xs md:text-sm">
-            {user?.userName?.charAt(0).toUpperCase() || "U"}
+          <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+            {user?.userName?.charAt(0).toUpperCase() || "A"}
           </div>
-          {/* ซ่อนชื่อ User บนมือถือ (แสดงใน Dropdown แทน) */}
-          <div className="hidden sm:flex flex-col items-start">
-            <span className="text-sm font-medium text-gray-900 leading-tight">
+          <div className="hidden sm:flex flex-col items-start text-left">
+            <span className="text-xs font-bold text-slate-800 leading-tight">
               {user?.userName}
             </span>
-            <span className="text-[10px] text-gray-500 capitalize">
+            <span className="text-[10px] text-emerald-700 font-semibold capitalize leading-none mt-0.5">
               {t(user?.role)}
             </span>
           </div>
           <ChevronDown
-            className={`w-3.5 h-3.5 text-gray-600 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
+            className={`w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-transform duration-200 ${
+              isDropdownOpen ? "rotate-180" : ""
+            }`}
           />
         </button>
 

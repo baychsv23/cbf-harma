@@ -1,18 +1,10 @@
 import Sidebar from "@/components/ui-web/Sidebar";
-import { getAuth } from "@/lib/requirePermission";
-import { redirect } from "@/i18n/routing";
 
-export default async function AdminLayout({
+export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getAuth();
-
-  if (!session) {
-    redirect({ href: "/auth/signin", locale: "lo" }); // Fallback locale
-  }
-
   return (
     <>
       <Sidebar />

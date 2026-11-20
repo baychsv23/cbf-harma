@@ -22,8 +22,7 @@ export async function GET(request: NextRequest) {
     locale,
   });
   return handleApiAction(async () => {
-    const session = await requirePermission(Permission.ANNOUNCEMENT_VIEW);
-    if (!session) throw new ApiError(translations.forbidden, 403);
+    await requirePermission(Permission.ANNOUNCEMENT_VIEW);
     const searchParams = request.nextUrl.searchParams;
     const { page, limit } = getPaginationParams(searchParams);
     const type = searchParams.get("type");
@@ -55,8 +54,7 @@ export async function POST(request: NextRequest) {
     locale,
   });
   return handleApiAction(async () => {
-    const session = await requirePermission(Permission.ANNOUNCEMENT_CREATE);
-    if (!session) throw new ApiError(translations.forbidden, 403);
+    await requirePermission(Permission.ANNOUNCEMENT_CREATE);
     const body = await request.json();
 
     const { image, type, imagePublicId } = body;

@@ -40,7 +40,6 @@ export default function EditAccountPage({ params }: any) {
       try {
         showProcessing();
         const { data: account } = await api.get(`/accounts/${id}`);
-        closeProcessing();
         const accountRes = account.data;
 
         setFormUser({
@@ -59,6 +58,8 @@ export default function EditAccountPage({ params }: any) {
         }
       } catch (error: any) {
         router.back();
+      } finally {
+        closeProcessing();
       }
     };
 

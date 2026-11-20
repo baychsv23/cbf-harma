@@ -25,7 +25,6 @@ export async function PUT(
 
         // 1. ตรวจสอบสิทธิ์ (User ต้องมีสิทธิ์แก้ไขบทความ)
         const session = await requirePermission(Permission.ARTICLE_UPDATE);
-        if (!session) throw new ApiError(translations.forbidden, 403)
 
 
         // 2. รับข้อมูลจาก Body
@@ -42,32 +41,12 @@ export async function PUT(
         if (!existingArticle) {
             throw new ApiError(translations.notFound, 404);
         }
-        if (
-            body.coverImage &&
-            body.coverImage !== existingArticle.coverImage
-        ) {
-            try {
-                const publicId = existingArticle.coverImagePublicId
-                if (publicId) {
-                    await deleteFromCloudinary(publicId);
-                }
-            } catch (error) {
-                logger.error("Cloudinary Delete Error:", error);
-            }
+        if (body.coverImage && body.coverImage !== existingArticle.coverImage) {
+            await deleteFromCloudinary(existingArticle.coverImagePublicId);
         }
 
-        if (
-            body.contentImage &&
-            body.contentImage !== existingArticle.contentImage
-        ) {
-            try {
-                const publicId = existingArticle.contentImagePublicId
-                if (publicId) {
-                    await deleteFromCloudinary(publicId);
-                }
-            } catch (error) {
-                logger.error("Cloudinary Delete Error:", error);
-            }
+        if (body.contentImage && body.contentImage !== existingArticle.contentImage) {
+            await deleteFromCloudinary(existingArticle.contentImagePublicId);
         }
 
         const { productIds } = body; // Array ของ Product IDs ที่จะ Tie-in
@@ -129,25 +108,14 @@ export async function DELETE(
     });
     return handleApiAction(async () => {
         const { id } = await params;
-        const session = await requirePermission(Permission.ARTICLE_DELETE);
-        if (!session) throw new ApiError(translations.forbidden, 403)
-        const existingArticle = await getArticleById(id, { select: { publishedAt: true, coverImage: true, coverImagePublicId: true, contentImage: true, contentImagePublicId: true, slug: true } })
+        await requirePermission(Permission.ARTICLE_DELETE);
+        const existingArticle = await getArticleById(id, { select: { publishedAt: true, coverImage: true, coverImagePublicId: true, contentImage: true, contentImagePublicId: true, slug: true } });
 
         if (!existingArticle) {
             throw new ApiError(translations.notFound, 404);
         }
-        try {
-            const publicId = existingArticle.coverImagePublicId
-            if (publicId) {
-                await deleteFromCloudinary(publicId);
-            }
-            const contentPublicId = existingArticle.contentImagePublicId;
-            if (contentPublicId) {
-                await deleteFromCloudinary(contentPublicId);
-            }
-        } catch (error) {
-            logger.error("Cloudinary Delete Error:", error);
-        }
+        await deleteFromCloudinary(existingArticle.coverImagePublicId);
+        await deleteFromCloudinary(existingArticle.contentImagePublicId);
 
         const deleteArticle = await database.article.delete({ where: { id: id } })
 

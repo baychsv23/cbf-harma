@@ -143,13 +143,17 @@ export default function ArticlePage() {
   // --- FORM LOGIC ---
   const handleSaveArticle = async (formData: any) => {
     showProcessing();
-    if (selectedArticle) {
-      await api.put(`/articles/${selectedArticle.id}`, formData);
-    } else {
-      await api.post("/articles", formData);
+    try {
+      if (selectedArticle) {
+        await api.put(`/articles/${selectedArticle.id}`, formData);
+      } else {
+        await api.post("/articles", formData);
+      }
+      setIsModalOpen(false);
+      reloadData();
+    } catch {
+      // Error alert handled by Axios interceptor
     }
-    setIsModalOpen(false);
-    reloadData();
   };
 
   // --- DELETE LOGIC ---
@@ -162,9 +166,12 @@ export default function ArticlePage() {
 
     if (isConfirmed) {
       showProcessing();
-
-      await api.delete(`/articles/${article.id}`);
-      reloadData();
+      try {
+        await api.delete(`/articles/${article.id}`);
+        reloadData();
+      } catch {
+        // Error alert handled by Axios interceptor
+      }
     }
   };
 

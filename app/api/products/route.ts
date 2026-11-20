@@ -19,8 +19,7 @@ export async function GET(request: NextRequest) {
     locale,
   });
   return handleApiAction(async () => {
-    const session = await requirePermission(Permission.PRODUCT_VIEW);
-    if (!session) throw new ApiError(translations.forbidden, 403);
+    await requirePermission(Permission.PRODUCT_VIEW);
 
     const searchParams = request.nextUrl.searchParams;
     const { page, limit } = getPaginationParams(searchParams);
@@ -82,7 +81,6 @@ export async function POST(request: NextRequest) {
   return handleApiAction(async () => {
     const session = await requirePermission(Permission.PRODUCT_CREATE);
     const body = await request.json();
-    if (!session) throw new ApiError(translations.forbidden, 403);
     const createdById = session.user.id;
     if (!body.nameEN || !body.nameLA || !body.sku || !body.slug) {
       throw new ApiError(translations.allFiledRequired, 400);

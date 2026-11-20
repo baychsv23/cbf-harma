@@ -242,8 +242,8 @@ export default function Navbar() {
     <>
       {/* ── Top Bar ─────────────────────────────────────────────────────────── */}
       <header
-        className={`fixed top-0 left-0 right-0 z-50 bg-linear-to-r from-primary-600 to-secondary-600 text-white transition-shadow duration-300 ${
-          isScrolled ? "shadow-lg" : "shadow-sm"
+        className={`fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-emerald-950 via-primary-700 to-emerald-900 border-b border-white/10 text-white transition-all duration-300 ${
+          isScrolled ? "shadow-xl bg-opacity-95 backdrop-blur-md" : "shadow-md"
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 md:px-6">
@@ -251,22 +251,22 @@ export default function Navbar() {
             {/* Logo */}
             <AntiSpamLink
               href="/"
-              className="flex items-center gap-2.5  shrink-0 group"
+              className="flex items-center gap-2.5 shrink-0 group focus:outline-none"
             >
-              <div className="w-16 h-16 relative rounded-lg flex items-center justify-center ">
+              <div className="w-12 h-12 relative rounded-xl flex items-center justify-center p-0.5">
                 <Image
                   src="/images/logo2.svg"
                   alt="CBF Logo"
                   fill
                   loading="eager"
-                  className="object-contain p-1"
+                  className="object-contain"
                   priority
                 />
               </div>
               {/* Desktop & tablet title */}
               <span className="text-sm font-bold text-white leading-tight">
                 ບໍລິສັດ ຊີບີເອຟ ຟາຣມາ ຈຳກັດ
-                <span className="block text-xs font-normal text-white/80 tracking-wide">
+                <span className="block text-xs font-normal text-emerald-200/90 tracking-wide">
                   CBF Pharma Co., Ltd
                 </span>
               </span>
@@ -303,13 +303,13 @@ export default function Navbar() {
               {/* Mobile Hamburger */}
               <button
                 onClick={() => setIsMobileOpen(!isMobileOpen)}
-                className="lg:hidden p-2 hover:bg-white/50 rounded-lg transition-colors"
+                className="lg:hidden p-2 hover:bg-white/15 rounded-lg transition-colors text-white"
                 aria-label="Toggle menu"
               >
                 {isMobileOpen ? (
-                  <X className="w-5 h-5 text-slate-700" />
+                  <X className="w-5 h-5 text-white" />
                 ) : (
-                  <Menu className="w-5 h-5 text-slate-700" />
+                  <Menu className="w-5 h-5 text-white" />
                 )}
               </button>
             </div>

@@ -63,24 +63,30 @@ export default function AnnouncementPage() {
   };
 
   const handleSave = async (formData: any) => {
-    // Note: formData here should be a FormData object if uploading files,
-    // or JSON if handling base64/urls. Assuming JSON for consistency with your snippet.
     showProcessing();
-    if (selectedItem) {
-      await api.put(`/announcements/${selectedItem.id}`, formData);
-    } else {
-      await api.post("/announcements", formData);
+    try {
+      if (selectedItem) {
+        await api.put(`/announcements/${selectedItem.id}`, formData);
+      } else {
+        await api.post("/announcements", formData);
+      }
+      setIsModalOpen(false);
+      reloadData();
+    } catch {
+      // Error alert handled by Axios interceptor
     }
-    setIsModalOpen(false);
-    reloadData();
   };
 
   const handleDelete = async (id: string) => {
     const isConfirmed = await showConfirm(t(translations.confirmDelete));
     if (isConfirmed) {
       showProcessing();
-      await api.delete(`/announcements/${id}`);
-      reloadData();
+      try {
+        await api.delete(`/announcements/${id}`);
+        reloadData();
+      } catch {
+        // Error alert handled by Axios interceptor
+      }
     }
   };
 

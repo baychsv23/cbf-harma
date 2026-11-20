@@ -3,23 +3,18 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, FileText, Menu, X } from "lucide-react";
-import { translations } from "@/lib/translation";
 import AuthButtons from "./AuthButtons";
 import LanguageSwitcher from "./LanguageSwitcher";
 import AntiSpamLink from "../AntiSpamLink";
 import {
   ICON_MAP,
-  COLOR_THEMES,
-  ROLE_MENUS,
-  PERMISSION_MENUS,
   COMMON_PUBLIC,
+  getAuthorizedBackofficeMenus,
   type MenuItem,
 } from "@/lib/menu-config";
-import { Role } from "@/generated/prisma/enums";
 import { usePathname } from "@/i18n/routing";
 import Image from "next/image";
 
-// 1. Add onNavigate prop to the interface
 function SidebarItem({
   item,
   pathname,
@@ -36,68 +31,59 @@ function SidebarItem({
     (child) => pathname === child.href,
   );
   const isActive = pathname === item.href || hasActiveChild;
-
   const Icon = ICON_MAP[item.title] || ICON_MAP.home;
-  const colorTheme = COLOR_THEMES[item.title] || COLOR_THEMES.default;
 
   if (item.children) {
     return (
       <div>
         <button
-          // 2. ONLY toggle state here, do NOT call onNavigate
           onClick={(e) => {
-            e.stopPropagation(); // Good practice to prevent bubbling
+            e.stopPropagation();
             setIsOpen(!isOpen);
           }}
-          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group ${
+          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group ${
             isActive
-              ? `bg-gradient-to-r ${colorTheme.gradient} text-white shadow-md ${colorTheme.shadow}`
-              : `text-slate-700 hover:bg-gradient-to-r ${colorTheme.hover}`
+              ? "bg-emerald-600 text-white shadow-md shadow-emerald-950/50 font-semibold ring-1 ring-emerald-400/30"
+              : "text-emerald-100/80 hover:text-white hover:bg-emerald-800/40 font-medium"
           }`}
         >
           <Icon
-            className={`w-5 h-5 ${
-              isActive ? "text-white" : `text-slate-500 ${colorTheme.icon}`
+            className={`w-5 h-5 transition-colors ${
+              isActive ? "text-white" : "text-emerald-300 group-hover:text-emerald-100"
             }`}
           />
-          <span className="flex-1 text-left text-sm font-medium">
+          <span className="flex-1 text-left text-sm">
             {t(item.title)}
           </span>
           <ChevronDown
             className={`w-4 h-4 transition-transform duration-200 ${
               isOpen ? "rotate-180" : ""
-            }`}
+            } ${isActive ? "text-white" : "text-emerald-300/80"}`}
           />
         </button>
         {isOpen && (
-          <div
-            className={`mt-1 ml-4 space-y-0.5 border-l-2 border-opacity-50 pl-3`}
-            style={{
-              borderColor: isActive ? "rgb(203 213 225)" : "rgb(226 232 240)",
-            }}
-          >
+          <div className="mt-1 ml-4 space-y-1 border-l-2 border-emerald-700/60 pl-3">
             {item.children.map((child) => {
               const childIsActive = pathname === child.href;
               const ChildIcon = ICON_MAP[child.title] || FileText;
               return (
                 <div key={child.href} onClick={onNavigate}>
-                  {/* 3. Wrap child link in a div or pass onClick to Link to close menu */}
                   <AntiSpamLink
                     href={child.href}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 group ${
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all duration-200 group ${
                       childIsActive
-                        ? `bg-gradient-to-r ${colorTheme.gradient} text-white shadow-sm`
-                        : `text-slate-600 hover:bg-gradient-to-r ${colorTheme.hover}`
+                        ? "bg-emerald-500 text-white shadow-xs font-semibold ring-1 ring-emerald-300/30"
+                        : "text-emerald-200/80 hover:text-white hover:bg-emerald-800/40 font-medium"
                     }`}
                   >
                     <ChildIcon
                       className={`w-4 h-4 ${
                         childIsActive
                           ? "text-white"
-                          : `text-slate-400 ${colorTheme.icon}`
+                          : "text-emerald-300/70 group-hover:text-emerald-100"
                       }`}
                     />
-                    <span className="text-sm font-medium">
+                    <span className="text-sm">
                       {t(child.title)}
                     </span>
                   </AntiSpamLink>
@@ -110,23 +96,22 @@ function SidebarItem({
     );
   }
 
-  // 4. Single items (no children) SHOULD close the menu
   return (
     <div onClick={onNavigate}>
       <AntiSpamLink
         href={item.href!}
-        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group ${
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group ${
           isActive
-            ? `bg-gradient-to-r ${colorTheme.gradient} text-white shadow-md ${colorTheme.shadow}`
-            : `text-slate-700 hover:bg-gradient-to-r ${colorTheme.hover}`
+            ? "bg-emerald-600 text-white shadow-md shadow-emerald-950/50 font-semibold ring-1 ring-emerald-400/30"
+            : "text-emerald-100/80 hover:text-white hover:bg-emerald-800/40 font-medium"
         }`}
       >
         <Icon
-          className={`w-5 h-5 ${
-            isActive ? "text-white" : `text-slate-500 ${colorTheme.icon}`
+          className={`w-5 h-5 transition-colors ${
+            isActive ? "text-white" : "text-emerald-300 group-hover:text-emerald-100"
           }`}
         />
-        <span className="text-sm font-medium">{t(item.title)}</span>
+        <span className="text-sm">{t(item.title)}</span>
       </AntiSpamLink>
     </div>
   );
@@ -143,100 +128,49 @@ export default function Sidebar() {
   const userRole = user?.role as string;
   const userPermissions: string[] = (user?.permissions || []) as string[];
 
-  let menuItems: MenuItem[] = [...COMMON_PUBLIC];
-
-  if (userRole === Role.ADMIN) {
-    menuItems = [...ROLE_MENUS.ADMIN];
-  } else if (userPermissions.length > 0) {
-    const processedPermissions = new Set<string>();
-    const finalMenus: MenuItem[] = [];
-
-    // Object.values(DROPDOWN_GROUPS).forEach((group) => {
-    //   const userHasGroupPermission = group.permissions.some((p) =>
-    //     userPermissions.includes(p),
-    //   );
-
-    //   if (userHasGroupPermission) {
-    //     const children = group.items
-    //       .filter((item) =>
-    //         item.permissions.some((p) => userPermissions.includes(p)),
-    //       )
-    //       .map((item) => ({
-    //         title: item.title,
-    //         href: item.href,
-    //       }));
-
-    //     if (children.length > 0) {
-    //       finalMenus.push({
-    //         title: group.title,
-    //         children: children,
-    //       });
-    //       group.permissions.forEach((p) => processedPermissions.add(p));
-    //     }
-    //   }
-    // });
-
-    userPermissions.forEach((permission) => {
-      if (
-        !processedPermissions.has(permission) &&
-        PERMISSION_MENUS[permission]
-      ) {
-        const menus = PERMISSION_MENUS[permission];
-        if (menus.length > 0) {
-          finalMenus.push(...menus);
-        }
-      }
-    });
-
-    menuItems = finalMenus;
-  }
-
-  if (user) {
-    const baseMenus = [{ title: translations.home, href: "/back-office" }];
-    const existing = new Set(
-      menuItems.flatMap((m) =>
-        m.href ? [m.href] : m.children?.map((c) => c.href) || [],
-      ),
-    );
-    menuItems = [
-      ...baseMenus.filter((m) => !existing.has(m.href!)),
-      ...menuItems,
-    ];
-  }
+  // Deterministic, ordered menu based on usage frequency
+  const menuItems = user
+    ? getAuthorizedBackofficeMenus(userRole, userPermissions)
+    : COMMON_PUBLIC;
 
   return (
     <>
       {/* Header */}
-      <div className="fixed top-0 left-0 right-0 h-16 bg-primary-200 border-b border-slate-200 z-50 flex items-center justify-between px-4 md:px-6 shadow-md">
+      <div className="fixed top-0 left-0 right-0 h-16 bg-gradient-to-r from-emerald-950 via-primary-700 to-emerald-900 border-b border-emerald-800/60 z-50 flex items-center justify-between px-4 md:px-6 shadow-md shadow-emerald-950/20">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-2 hover:bg-white/50 rounded-lg transition-colors"
+            className="lg:hidden p-2 hover:bg-white/10 rounded-xl transition-colors text-emerald-100"
             aria-label="Toggle menu"
           >
             {isMobileMenuOpen ? (
-              <X className="w-6 h-6 text-slate-700" />
+              <X className="w-5 h-5" />
             ) : (
-              <Menu className="w-6 h-6 text-slate-700" />
+              <Menu className="w-5 h-5" />
             )}
           </button>
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 relative bg-white rounded-lg flex items-center justify-center">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 relative bg-white rounded-xl p-1.5 border border-emerald-600/30 flex items-center justify-center shrink-0 shadow-sm">
               <Image
-                src="/images/logo.svg"
-                alt="About CBF"
+                src="/images/logo.png"
+                alt="CBF Pharma Logo"
                 fill
                 loading="eager"
-                className="object-contain"
+                className="object-contain p-0.5"
                 priority
               />
             </div>
-            <span className="text-2xl font-bold text-green-900">
-              CBF Pharma Co., Ltd
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-base md:text-lg font-black text-white tracking-tight">
+                CBF Pharma
+              </span>
+              <span className="text-[10px] font-bold bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full uppercase tracking-wider hidden sm:inline-block">
+                Back-Office
+              </span>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 md:gap-4">
+        <div className="flex items-center gap-2 md:gap-3">
           <AuthButtons />
           <LanguageSwitcher />
         </div>
@@ -245,7 +179,7 @@ export default function Sidebar() {
       {/* Mobile Overlay */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
@@ -253,22 +187,20 @@ export default function Sidebar() {
       {/* Sidebar */}
       <aside
         className={`
-                fixed top-16 left-0 bottom-0 w-64 
-                bg-white
-                border-r border-slate-200 z-40 overflow-hidden flex flex-col shadow-lg
-                transition-transform duration-300 ease-in-out
-                ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}
-                lg:translate-x-0
-            `}
+          fixed top-16 left-0 bottom-0 w-64 
+          bg-[#09351a] bg-gradient-to-b from-[#0c4323] via-[#09351a] to-[#051c0d]
+          border-r border-emerald-900/60 z-40 overflow-hidden flex flex-col shadow-2xl shadow-emerald-950/30
+          transition-transform duration-300 ease-in-out
+          ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}
+          lg:translate-x-0
+        `}
       >
-        <div className="flex-1 overflow-y-auto p-3 space-y-1">
+        <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
           {menuItems.map((item, index) => (
-            // 5. REMOVE the onClick wrapper from here
             <SidebarItem
               key={index}
               item={item}
               pathname={pathname}
-              // 6. Pass the close function down
               onNavigate={() => setIsMobileMenuOpen(false)}
             />
           ))}

@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api-error";
 import { getAccounts } from "@/lib/getData";
 import { getRequestLocale } from "@/lib/getRequestLocale";
 import { handleApiAction } from "@/lib/handleApiAction";
-import { getAuth, requirePermission } from "@/lib/requirePermission";
+import { requireAdmin } from "@/lib/requirePermission";
 import { translations } from "@/lib/translation";
 import {
   getPaginationParams,
@@ -20,11 +20,7 @@ export async function GET(request: NextRequest) {
     locale,
   });
   return handleApiAction(async () => {
-    const session = await getAuth();
-    if (!session) throw new ApiError(translations.forbidden, 403);
-    if (session.user.role !== Role.ADMIN) {
-      throw new ApiError(translations.forbidden, 403);
-    }
+    await requireAdmin();
     const searchParams = request.nextUrl.searchParams;
     const { page, limit } = getPaginationParams(searchParams);
     const skip = (page - 1) * limit;
