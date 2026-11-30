@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Link, useRouter } from "@/i18n/routing";
+import { Link, useRouter, usePathname } from "@/i18n/routing";
+import { useTopLoader } from "nextjs-toploader";
 
 interface AntiSpamLinkProps {
     href: string;
@@ -17,11 +18,18 @@ export default function AntiSpamLink({
     onClick,
 }: AntiSpamLinkProps) {
     const router = useRouter();
+    const pathname = usePathname();
+    const loader = useTopLoader();
     const [blocked, setBlocked] = useState(false);
 
     const handleClick = (e: React.MouseEvent) => {
         e.preventDefault();
-        if (blocked) return;
+        if (blocked || pathname === href) {
+            e.stopPropagation();
+            onClick?.();
+            setTimeout(() => loader.done(true), 0);
+            return;
+        }
 
         setBlocked(true);
         router.push(href);

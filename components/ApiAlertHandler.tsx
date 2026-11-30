@@ -2,9 +2,19 @@
 
 import { useAlert } from "@/app/hooks/useAlert";
 import { useEffect } from "react";
+import { usePathname } from "@/i18n/routing";
+import { useTopLoader } from "nextjs-toploader";
 
 export function ApiAlertHandler() {
     const { showSuccess, showError } = useAlert();
+    const pathname = usePathname();
+    const loader = useTopLoader();
+
+    // Ensure NextTopLoader always finishes when route settles
+    useEffect(() => {
+        loader.done(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pathname]);
 
     useEffect(() => {
         const handleSuccess = (e: any) => showSuccess(e.detail);
