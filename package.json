@@ -10,7 +10,6 @@
     "test": "tsx --test tests/*.test.ts",
     "postinstall": "prisma generate",
     "migrate:prod": "dotenv -e .env.production -- prisma migrate deploy",
-    "migrate:reset": "dotenv -e .env.production -- prisma migrate reset",
     "migrate:seed": "dotenv -e .env.production -- prisma db seed"
   },
   "dependencies": {
@@ -29,6 +28,7 @@
     "cloudinary": "^2.9.0",
     "clsx": "^2.1.1",
     "dotenv": "^17.2.3",
+    "dotenv-cli": "^11.1.0",
     "flag-icons": "^7.5.0",
     "lucide-react": "^0.563.0",
     "next": "16.4.6",
