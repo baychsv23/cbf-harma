@@ -53,9 +53,6 @@ importers:
       dotenv:
         specifier: ^17.2.3
         version: 17.2.3
-      dotenv-cli:
-        specifier: ^11.1.0
-        version: 11.1.0
       flag-icons:
         specifier: ^7.5.0
         version: 7.5.0
@@ -117,6 +114,9 @@ importers:
       '@types/sanitize-html':
         specifier: ^2.16.2
         version: 2.16.2
+      dotenv-cli:
+        specifier: ^11.1.0
+        version: 11.1.0
       eslint:
         specifier: ^9
         version: 9.39.2(jiti@2.6.1)(supports-color@7.2.0)
