@@ -243,23 +243,3 @@ export function getAuthorizedBackofficeMenus(
     return item;
   });
 }
-
-// Backwards compatibility aliases
-export const ROLE_MENUS = {
-  ADMIN: BACKOFFICE_MENUS,
-};
-
-export const PERMISSION_MENUS: Record<string, MenuItem[]> = {
-  [Permission.PRODUCT_VIEW]: [
-    { title: translations.product, href: "/back-office/products" },
-  ],
-  [Permission.ARTICLE_VIEW]: [
-    { title: translations.article, href: "/back-office/articles" },
-  ],
-  [Permission.SYMPTOM_VIEW]: [
-    { title: translations.symptom, href: "/back-office/symptoms" },
-  ],
-  [Permission.ANNOUNCEMENT_VIEW]: [
-    { title: translations.announcement, href: "/back-office/announcements" },
-  ],
-};

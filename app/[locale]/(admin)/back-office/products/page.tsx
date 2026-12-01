@@ -153,8 +153,12 @@ export default function ProductPage() {
 
     if (confirm) {
       showProcessing();
-      await api.put(`/products/${product.id}`, { isActive: nextStatus });
-      reloadData();
+      try {
+        await api.put(`/products/${product.id}`, { isActive: nextStatus });
+        reloadData();
+      } catch {
+        // Error alert handled by Axios interceptor
+      }
     }
   };
   return (

@@ -1,23 +1,50 @@
 "use server";
 
 import { BooleanState, Permission, Role } from "@/generated/prisma/enums";
+import { ApiError } from "@/lib/api-error";
 import { handleAction } from "@/lib/handleAction";
 import { database } from "@/lib/prisma";
-
-import { getAuth, requirePermission } from "@/lib/requirePermission";
+import { requireAdmin } from "@/lib/requirePermission";
 import { translations } from "@/lib/translation";
-
 import bcrypt from "bcryptjs";
 import { getTranslations } from "next-intl/server";
 import { revalidateTag } from "next/cache";
+
+const SAFE_USER_SELECT = {
+  id: true,
+  userName: true,
+  fullName: true,
+  role: true,
+  isActive: true,
+} as const;
+
+const VALID_PERMISSIONS = new Set<string>(Object.values(Permission));
+
+function parsePermissions(
+  permissionsString: string | undefined,
+  t: (key: string) => string,
+): Permission[] {
+  if (!permissionsString) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(permissionsString);
+  } catch {
+    throw new ApiError(t(translations.notFound), 400);
+  }
+  if (!Array.isArray(parsed)) {
+    throw new ApiError(t(translations.notFound), 400);
+  }
+  return parsed.filter(
+    (p): p is Permission => typeof p === "string" && VALID_PERMISSIONS.has(p),
+  );
+}
 
 export async function createAccount(prevState: any, data: FormData) {
   const t = await getTranslations();
   return handleAction(
     async () => {
-      const session = await getAuth();
-      if (!session) throw new Error(translations.forbidden);
-      const roleSession = session.user.role;
+      await requireAdmin();
+
       const userName = data.get("userName")?.toString()?.trim()?.toLowerCase();
       const fullName = data.get("fullName")?.toString()?.trim();
       const password = data.get("password")?.toString();
@@ -25,64 +52,49 @@ export async function createAccount(prevState: any, data: FormData) {
       const role = data.get("role")?.toString();
       const permissionsString = data.get("permissions")?.toString();
 
-      if (roleSession !== Role.ADMIN && Role.ADMIN === role)
-        throw new Error(translations.forbidden);
-
-      if (!userName || !fullName || !password || !role)
-        throw new Error(translations.allFiledRequired);
-
-      // Validate userName format (min 3 chars, no spaces)
-      if (!/^[a-zA-Z0-9._-]+$/.test(userName) || userName.length < 3) {
-        throw new Error(translations.invalidLogin);
+      if (!userName || !fullName || !password || !role) {
+        throw new ApiError(t(translations.allFiledRequired), 400);
       }
 
-      // Check duplicate userName
+      if (!/^[a-zA-Z0-9._-]+$/.test(userName) || userName.length < 3) {
+        throw new ApiError(t(translations.invalidLogin), 400);
+      }
+
+      if (password.length < 6) {
+        throw new ApiError(t(translations.passwordLength), 400);
+      }
+
+      if (confirmPassword && password !== confirmPassword) {
+        throw new ApiError(t(translations.passwordMisMatch), 400);
+      }
+
+      if (!Object.values(Role).includes(role as Role) || role === Role.USER) {
+        throw new ApiError(t(translations.allFiledRequired), 400);
+      }
+
       const existingUser = await database.user.findUnique({
         where: { userName },
+        select: { id: true },
       });
       if (existingUser) {
-        throw new Error(translations.duplicateData);
+        throw new ApiError(t(translations.duplicateData), 409);
       }
 
-      // Validate password length
-      if (password.length < 6) {
-        throw new Error(translations.passwordLength);
-      }
-
-      // Validate confirm password match
-      if (confirmPassword && password !== confirmPassword) {
-        throw new Error(translations.passwordMisMatch);
-      }
-
-      // Validate role
-      if (!Object.values(Role).includes(role as Role) || role === Role.USER) {
-        throw new Error(translations.allFiledRequired);
-      }
-
-      // Parse permissions from JSON string
-      let permissions: Permission[] = [];
-      if (permissionsString) {
-        try {
-          permissions = JSON.parse(permissionsString);
-        } catch (error) {
-          throw new Error(translations.notFound);
-        }
-      }
-
+      const permissions = parsePermissions(permissionsString, t);
       const hashedPassword = await bcrypt.hash(password, 10);
 
       const newUser = await database.user.create({
         data: {
-          userName: userName,
+          userName,
           password: hashedPassword,
-          fullName: fullName,
+          fullName,
           role: role as Role,
-          permissions: permissions, // This will be stored as JSON in the database
+          permissions,
         },
+        select: SAFE_USER_SELECT,
       });
 
       revalidateTag("accounts", { expire: 0 });
-
       return newUser;
     },
     {
@@ -92,62 +104,54 @@ export async function createAccount(prevState: any, data: FormData) {
     t,
   );
 }
+
 export async function updateAccount(prevState: any, data: FormData) {
   const t = await getTranslations();
   return handleAction(
     async () => {
-      const session = await getAuth();
-      if (!session) throw new Error(translations.forbidden);
-      const roleSession = session.user.role;
+      await requireAdmin();
+
       const id = data.get("id")?.toString();
       const userName = data.get("userName")?.toString()?.trim()?.toLowerCase();
       const fullName = data.get("fullName")?.toString()?.trim();
       const role = data.get("role")?.toString();
       const permissionsString = data.get("permissions")?.toString();
-      if (!id || !userName || !fullName || !role)
-        throw new Error(translations.allFiledRequired);
 
-      // Validate userName format
-      if (!/^[a-zA-Z0-9._-]+$/.test(userName) || userName.length < 3) {
-        throw new Error(translations.invalidLogin);
+      if (!id || !userName || !fullName || !role) {
+        throw new ApiError(t(translations.allFiledRequired), 400);
       }
 
-      // Check duplicate userName on other accounts
+      if (!/^[a-zA-Z0-9._-]+$/.test(userName) || userName.length < 3) {
+        throw new ApiError(t(translations.invalidLogin), 400);
+      }
+
+      if (!Object.values(Role).includes(role as Role) || role === Role.USER) {
+        throw new ApiError(t(translations.allFiledRequired), 400);
+      }
+
       const duplicateUser = await database.user.findFirst({
-        where: {
-          userName,
-          NOT: { id },
-        },
+        where: { userName, NOT: { id } },
+        select: { id: true },
       });
       if (duplicateUser) {
-        throw new Error(translations.duplicateData);
+        throw new ApiError(t(translations.duplicateData), 409);
       }
 
-      // Parse permissions
-      if (roleSession !== Role.ADMIN && Role.ADMIN === role)
-        throw new Error(translations.forbidden);
-      let permissions: Permission[] = [];
-      if (permissionsString) {
-        try {
-          permissions = JSON.parse(permissionsString);
-        } catch (error) {
-          throw new Error(translations.notFound);
-        }
-      }
+      const permissions = parsePermissions(permissionsString, t);
 
       const updatedUser = await database.user.update({
-        where: { id: id },
+        where: { id },
         data: {
           userName,
           fullName,
           role: role as Role,
-          permissions, // Update permissions
+          permissions,
         },
+        select: SAFE_USER_SELECT,
       });
 
       revalidateTag("accounts", { expire: 0 });
       revalidateTag(`account-${id}`, { expire: 0 });
-
       return updatedUser;
     },
     {
@@ -162,23 +166,26 @@ export async function activeAccount(id: string, status: BooleanState) {
   const t = await getTranslations();
   return handleAction(
     async () => {
-      const session = await getAuth();
-      if (!session) throw new Error(translations.forbidden);
-      const update = await database.user.update({
-        where: {
-          id: id,
-        },
+      await requireAdmin();
+
+      if (!Object.values(BooleanState).includes(status)) {
+        throw new ApiError(t(translations.allFiledRequired), 400);
+      }
+
+      const updated = await database.user.update({
+        where: { id },
         data: { isActive: status },
+        select: SAFE_USER_SELECT,
       });
 
       revalidateTag("accounts", { expire: 0 });
       revalidateTag(`account-${id}`, { expire: 0 });
-
-      return update;
+      return updated;
     },
     {
       successKey: t(translations.updatedSuccess),
       errorKey: t(translations.updateFailed),
     },
+    t,
   );
 }

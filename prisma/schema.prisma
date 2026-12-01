@@ -127,6 +127,9 @@ model Product {
   updatedById String?
   updatedBy   User?    @relation("ProductUpdater", fields: [updatedById], references: [id])
   updatedAt   DateTime @updatedAt
+
+  @@index([isActive, category, views])
+  @@index([isActive, nameEN])
 }
 
 enum ImageType {
@@ -141,6 +144,8 @@ model Announcement {
   type          ImageType    @default(BANNER)
   isPublic      BooleanState @default(TRUE) // Added to control visibility
   createdAt     DateTime     @default(now())
+
+  @@index([type, isPublic, createdAt])
 }
 
 model Symptom {
@@ -177,6 +182,9 @@ model Article {
   updatedAt   DateTime  @updatedAt
   updatedById String?
   updatedBy   User?     @relation("ArticleUpdater", fields: [updatedById], references: [id])
+
+  @@index([status, type, publishedAt])
+  @@index([year, month])
 }
 
 enum ArticleType {

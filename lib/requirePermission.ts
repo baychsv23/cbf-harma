@@ -20,7 +20,7 @@ export async function getAuth() {
 
 export async function requireAuth() {
   const session = await getAuth();
-  if (!session) {
+  if (!session || !session.user?.id) {
     const t = await getTranslations();
     throw new ApiError(t(translations.unauthorized), 401);
   }

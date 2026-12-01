@@ -1,11 +1,11 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { ApiError } from "@/lib/api-error";
 import { handleAction } from "@/lib/handleAction";
-import { getAuth, requirePermission } from "@/lib/requirePermission";
+import { requireAdmin } from "@/lib/requirePermission";
 import { database } from "@/lib/prisma";
 import { translations } from "@/lib/translation";
-import { Permission, Role } from "@/generated/prisma/enums";
 import { getTranslations } from "next-intl/server";
 import { revalidateTag } from "next/cache";
 
@@ -13,25 +13,28 @@ export async function resetPassword(id: string, newPassword: string) {
   const t = await getTranslations();
   return handleAction(
     async () => {
-      const session = await getAuth();
-      if (!session) throw new Error(translations.forbidden);
-      const isAdmin = session.user.role === Role.ADMIN;
-      if (!isAdmin) throw new Error(translations.forbidden);
+      await requireAdmin();
+
+      if (typeof newPassword !== "string" || newPassword.trim().length < 6) {
+        throw new ApiError(t(translations.passwordLength), 400);
+      }
+
       const hashed = await bcrypt.hash(newPassword, 10);
 
-      const update = await database.user.update({
-        where: { id: id },
+      const updated = await database.user.update({
+        where: { id },
         data: { password: hashed },
+        select: { id: true, userName: true },
       });
 
       revalidateTag("accounts", { expire: 0 });
       revalidateTag(`account-${id}`, { expire: 0 });
-
-      return update;
+      return updated;
     },
     {
       successKey: t(translations.updatedSuccess),
-      errorKey: translations.updateFailed,
+      errorKey: t(translations.updateFailed),
     },
+    t,
   );
 }

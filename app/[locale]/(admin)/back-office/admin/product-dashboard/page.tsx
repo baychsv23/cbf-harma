@@ -19,44 +19,62 @@ export default async function ProductDashboardPage({
   if (selectedIsActive)
     whereCondition.isActive = selectedIsActive as BooleanState;
 
-  const [totalProducts, activeCount, prescriptionCount, totalViewsAgg] =
-    await Promise.all([
-      database.product.count({ where: whereCondition }),
-      database.product.count({
-        where: { ...whereCondition, isActive: BooleanState.TRUE },
-      }),
-      database.product.count({
-        where: { ...whereCondition, isPrescription: BooleanState.TRUE },
-      }),
-      database.product.aggregate({
-        where: whereCondition,
-        _sum: { views: true },
-      }),
-    ]);
+  const [
+    totalProducts,
+    activeCount,
+    prescriptionCount,
+    totalViewsAgg,
+    viewsByCategoryRaw,
+    activeStatusRaw,
+    allProducts,
+  ] = await Promise.all([
+    database.product.count({ where: whereCondition }),
+    database.product.count({
+      where: { ...whereCondition, isActive: BooleanState.TRUE },
+    }),
+    database.product.count({
+      where: { ...whereCondition, isPrescription: BooleanState.TRUE },
+    }),
+    database.product.aggregate({
+      where: whereCondition,
+      _sum: { views: true },
+    }),
+    database.product.groupBy({
+      by: ["category"],
+      where: whereCondition,
+      _sum: { views: true },
+      _count: { _all: true },
+      orderBy: { _sum: { views: "desc" } },
+    }),
+    database.product.groupBy({
+      by: ["category", "isActive"],
+      where: whereCondition,
+      _count: { _all: true },
+      orderBy: { category: "asc" },
+    }),
+    database.product.findMany({
+      where: whereCondition,
+      take: 30,
+      orderBy: { views: "desc" },
+      select: {
+        nameEN: true,
+        nameLA: true,
+        views: true,
+        category: true,
+        isActive: true,
+        isPrescription: true,
+      },
+    }),
+  ]);
 
   const totalViews = totalViewsAgg._sum.views || 0;
   const inactiveCount = totalProducts - activeCount;
-
-  const viewsByCategoryRaw = await database.product.groupBy({
-    by: ["category"],
-    where: whereCondition,
-    _sum: { views: true },
-    _count: { _all: true },
-    orderBy: { _sum: { views: "desc" } },
-  });
 
   const categoryChartData = viewsByCategoryRaw.map((v) => ({
     name: t(v.category),
     views: v._sum.views || 0,
     count: v._count._all,
   }));
-
-  const activeStatusRaw = await database.product.groupBy({
-    by: ["category", "isActive"],
-    where: whereCondition,
-    _count: { _all: true },
-    orderBy: { category: "asc" },
-  });
 
   const activeByCategory = new Map<
     string,
@@ -76,20 +94,6 @@ export default async function ProductDashboardPage({
       ...val,
     }),
   );
-
-  const allProducts = await database.product.findMany({
-    where: whereCondition,
-    take: 30,
-    orderBy: { views: "desc" },
-    select: {
-      nameEN: true,
-      nameLA: true,
-      views: true,
-      category: true,
-      isActive: true,
-      isPrescription: true,
-    },
-  });
 
   const allProductsData = allProducts.map((p) => ({
     name: p.nameEN,

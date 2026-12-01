@@ -1,16 +1,21 @@
 import DashboardCharts from "@/components/admin-dashboard/DashboardCharts";
 import DashboardFilter from "@/components/admin-dashboard/DashboardFilter";
 import { ArticleStatus } from "@/generated/prisma/enums";
-import { database } from "@/lib/prisma"; // หรือ path ที่คุณใช้งาน
+import { database } from "@/lib/prisma";
 import { FileText, CheckCircle, Clock, TrendingUp } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { translations } from "@/lib/translation";
 
-// Helper Functions
-// ฟังก์ชันหาจำนวนวันในเดือนนั้นๆ (เช่น กุมภา มี 28 หรือ 29 วัน)
-const getDaysInMonth = (year: number, month: number) => {
-  return new Date(year, month, 0).getDate();
-};
+const getDaysInMonth = (year: number, month: number) =>
+  new Date(year, month, 0).getDate();
+
+function getLaosDay(date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Vientiane",
+    day: "2-digit",
+  }).formatToParts(date);
+  return Number(parts.find((p) => p.type === "day")?.value);
+}
 
 export default async function DashboardPage({
   searchParams,
@@ -22,10 +27,18 @@ export default async function DashboardPage({
 
   const getLocalizedMonth = (m: number) => {
     const monthKeys = [
-      translations.january, translations.february, translations.march,
-      translations.april, translations.may, translations.june,
-      translations.july, translations.august, translations.september,
-      translations.october, translations.november, translations.december
+      translations.january,
+      translations.february,
+      translations.march,
+      translations.april,
+      translations.may,
+      translations.june,
+      translations.july,
+      translations.august,
+      translations.september,
+      translations.october,
+      translations.november,
+      translations.december,
     ];
     return t(monthKeys[m - 1]);
   };
@@ -34,20 +47,44 @@ export default async function DashboardPage({
   const selectedYear = Number(params.year) || now.getFullYear();
   const selectedMonth = params.month ? Number(params.month) : undefined;
 
-  // 1. Where Condition
-  const whereCondition: any = {
-    year: selectedYear,
-  };
-  if (selectedMonth) {
-    whereCondition.month = selectedMonth;
-  }
+  const whereCondition: any = { year: selectedYear };
+  if (selectedMonth) whereCondition.month = selectedMonth;
 
-  // --- Query 1: Stats Cards (เหมือนเดิม) ---
-  const statusStats = await database.article.groupBy({
-    by: ["status"],
-    where: whereCondition,
-    _count: { _all: true },
-  });
+  // Run all independent dashboard queries in parallel
+  const [statusStats, mainChartRaw, viewsByYearRaw, totalLifetimeViews] =
+    await Promise.all([
+      database.article.groupBy({
+        by: ["status"],
+        where: whereCondition,
+        _count: { _all: true },
+      }),
+      selectedMonth
+        ? database.article.findMany({
+            where: {
+              year: selectedYear,
+              month: selectedMonth,
+              status: ArticleStatus.PUBLISHED,
+              publishedAt: { not: null },
+            },
+            select: { publishedAt: true, views: true },
+          })
+        : database.article.groupBy({
+            by: ["month"],
+            where: { year: selectedYear },
+            _sum: { views: true },
+            orderBy: { month: "asc" },
+          }),
+      // Yearly comparison across ALL years (unfiltered)
+      database.article.groupBy({
+        by: ["year"],
+        _sum: { views: true },
+        orderBy: { year: "asc" },
+      }),
+      // Lifetime views across ALL articles (unfiltered)
+      database.article.aggregate({
+        _sum: { views: true },
+      }),
+    ]);
 
   const publishedCount =
     statusStats.find((s) => s.status === ArticleStatus.PUBLISHED)?._count
@@ -56,98 +93,70 @@ export default async function DashboardPage({
     statusStats.find((s) => s.status === ArticleStatus.DRAFT)?._count._all || 0;
   const totalArticles = publishedCount + draftCount;
 
-  // --- Query 2: Dynamic Chart Data (เปลี่ยน Logic ตรงนี้) ---
-  let mainChartData = [];
+  let mainChartData: { name: string; value: number }[] = [];
   let mainChartTitle = "";
 
   if (selectedMonth) {
-    // === CASE A: เลือกเดือน -> แสดงรายวัน (1-31) ===
-    mainChartTitle = t(translations.dailyViewsIn, { month: getLocalizedMonth(selectedMonth), year: selectedYear.toString() });
-
-    // เนื่องจากใน DB ไม่มี column 'day' เราต้องดึง publishedAt มาจัดกลุ่มเอง
-    const articlesInMonth = await database.article.findMany({
-      where: {
-        year: selectedYear,
-        month: selectedMonth,
-        status: ArticleStatus.PUBLISHED, // นับเฉพาะที่ publish แล้ว
-        publishedAt: { not: null }, // กันเหนียว
-      },
-      select: {
-        publishedAt: true,
-        views: true,
-      },
+    mainChartTitle = t(translations.dailyViewsIn, {
+      month: getLocalizedMonth(selectedMonth),
+      year: selectedYear.toString(),
     });
 
-    // สร้าง Array ว่างๆ ตามจำนวนวันในเดือนนั้น (เช่น 30 หรือ 31 ช่อง)
     const daysInMonth = getDaysInMonth(selectedYear, selectedMonth);
     const dailyMap = new Map<number, number>();
 
-    // วน Loop รวมยอดวิวตามวันที่
-    articlesInMonth.forEach((article) => {
+    for (const article of mainChartRaw as {
+      publishedAt: Date | null;
+      views: number;
+    }[]) {
       if (article.publishedAt) {
-        const day = article.publishedAt.getDate(); // ได้วันที่ 1-31
-        const currentViews = dailyMap.get(day) || 0;
-        dailyMap.set(day, currentViews + article.views);
+        const day = getLaosDay(article.publishedAt);
+        dailyMap.set(day, (dailyMap.get(day) || 0) + article.views);
       }
-    });
+    }
 
-    // แปลง Map เป็น Format สำหรับ Recharts
     mainChartData = Array.from({ length: daysInMonth }, (_, i) => {
       const dayNum = i + 1;
-      return {
-        name: dayNum.toString(), // แกน X เป็นวันที่ 1, 2, 3...
-        value: dailyMap.get(dayNum) || 0,
-      };
+      return { name: dayNum.toString(), value: dailyMap.get(dayNum) || 0 };
     });
   } else {
-    // === CASE B: ดูทั้งปี -> แสดงรายเดือน (Jan-Dec) แบบเดิม ===
-    mainChartTitle = t(translations.monthlyViewsIn, { year: selectedYear.toString() });
-
-    const viewsByMonthRaw = await database.article.groupBy({
-      by: ["month"],
-      where: { year: selectedYear },
-      _sum: { views: true },
-      orderBy: { month: "asc" },
+    mainChartTitle = t(translations.monthlyViewsIn, {
+      year: selectedYear.toString(),
     });
+
+    const viewsByMonthRaw = mainChartRaw as {
+      month: number;
+      _sum: { views: number | null };
+    }[];
 
     mainChartData = Array.from({ length: 12 }, (_, i) => {
       const monthNum = i + 1;
       const found = viewsByMonthRaw.find((v) => v.month === monthNum);
       return {
-        name: getLocalizedMonth(monthNum), // แกน X เป็น Jan, Feb...
+        name: getLocalizedMonth(monthNum),
         value: found?._sum.views || 0,
       };
     });
   }
-
-  // --- Query 3: Yearly Comparison (เหมือนเดิม) ---
-  const viewsByYearRaw = await database.article.groupBy({
-    by: ["year"],
-    where: whereCondition,
-    _sum: { views: true },
-    orderBy: { year: "asc" },
-  });
 
   const yearlyChartData = viewsByYearRaw.map((v) => ({
     name: v.year.toString(),
     value: v._sum.views || 0,
   }));
 
-  // --- Query 4: Lifetime Views (เหมือนเดิม) ---
-  const totalLifetimeViews = await database.article.aggregate({
-    where: whereCondition,
-    _sum: { views: true },
-  });
-
   return (
     <main className="min-h-screen bg-gray-50/50 p-6 md:p-8">
       <div className="max-w-7xl mx-auto">
         <div className="mb-6">
-          <h1 className="text-3xl font-extrabold text-gray-900">{t(translations.articleDashboard)}</h1>
+          <h1 className="text-3xl font-extrabold text-gray-900">
+            {t(translations.articleDashboard)}
+          </h1>
           <p className="text-gray-500 mt-1">
             {t(translations.analyticsFor)}{" "}
             <span className="font-bold text-primary">
-              {selectedMonth ? getLocalizedMonth(selectedMonth) : t(translations.allYear)}{" "}
+              {selectedMonth
+                ? getLocalizedMonth(selectedMonth)
+                : t(translations.allYear)}{" "}
               {selectedYear}
             </span>
           </p>
@@ -157,7 +166,6 @@ export default async function DashboardPage({
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {/* ... (Code ส่วน Card เหมือนเดิมเป๊ะ ไม่ต้องแก้) ... */}
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start justify-between">
             <div>
               <p className="text-sm font-medium text-gray-500 mb-1">
@@ -174,7 +182,9 @@ export default async function DashboardPage({
 
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-500 mb-1">{t(translations.drafts)}</p>
+              <p className="text-sm font-medium text-gray-500 mb-1">
+                {t(translations.drafts)}
+              </p>
               <h2 className="text-3xl font-bold text-gray-900">{draftCount}</h2>
             </div>
             <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
@@ -211,7 +221,6 @@ export default async function DashboardPage({
           </div>
         </div>
 
-        {/* ส่งข้อมูลเข้ากราฟ พร้อม Title ที่เปลี่ยนไปตามเงื่อนไข */}
         <DashboardCharts
           mainChartData={mainChartData}
           mainChartTitle={mainChartTitle}

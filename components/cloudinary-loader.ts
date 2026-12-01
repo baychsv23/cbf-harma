@@ -7,7 +7,11 @@ export default function cloudinaryLoader({
   width: number;
   quality?: number;
 }) {
-  // สร้าง URL ใหม่ที่สั่งให้ Cloudinary ทำการ resize ให้เลย
+  if (!src || !src.includes("/upload/")) {
+    return src;
+  }
+  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "dmdzx9fep";
   const params = [`f_auto`, `c_limit`, `w_${width}`, `q_${quality || "auto"}`];
-  return `https://res.cloudinary.com/dmdzx9fep/image/upload/${params.join(",")}/${src.split("/upload/")[1]}`;
+  const [, assetPath] = src.split("/upload/");
+  return `https://res.cloudinary.com/${cloudName}/image/upload/${params.join(",")}/${assetPath}`;
 }

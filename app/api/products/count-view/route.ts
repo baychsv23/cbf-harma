@@ -1,5 +1,4 @@
-// app/articles/count-view/route.ts
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { database } from "@/lib/prisma";
 import { handleApiAction } from "@/lib/handleApiAction";
 import { translations } from "@/lib/translation";
@@ -9,27 +8,23 @@ import { getTranslations } from "next-intl/server";
 
 export async function POST(request: NextRequest) {
   const locale = getRequestLocale(request);
-  const t = await getTranslations({
-    locale,
-  });
+  const t = await getTranslations({ locale });
+
   return handleApiAction(async () => {
     const { slug } = await request.json();
 
     if (!slug) {
-      throw new ApiError(translations.allFiledRequired, 400);
+      throw new ApiError(t(translations.allFiledRequired), 400);
     }
 
     await database.product.update({
       where: { slug },
-      data: {
-        views: {
-          increment: 1,
-        },
-      },
+      data: { views: { increment: 1 } },
     });
+
     return {
       success: true,
-      message: translations.fetchSuccess,
+      message: t(translations.fetchSuccess),
     };
   }, t);
 }

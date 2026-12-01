@@ -1,4 +1,3 @@
-import { ApiAlertHandler } from "@/components/ApiAlertHandler";
 import ContactFloatingBtn from "@/components/ui-web/ContactFloatingBtn";
 import Footer from "@/components/ui-web/Footer";
 import Navbar from "@/components/ui-web/Navbar";

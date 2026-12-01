@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { handleApiAction } from "@/lib/handleApiAction";
 import { database } from "@/lib/prisma";
 import { requirePermission } from "@/lib/requirePermission";
@@ -6,78 +6,82 @@ import { ApiError } from "@/lib/api-error";
 import { translations } from "@/lib/translation";
 import { Permission } from "@/generated/prisma/enums";
 import { deleteFromCloudinary } from "@/lib/cloudinary";
-import { logger } from "@/lib/logger";
 import { getAnnouncementById } from "@/lib/getDataById";
 import { getRequestLocale } from "@/lib/getRequestLocale";
 import { getTranslations } from "next-intl/server";
 import { revalidateTag } from "next/cache";
 
-// Helper to get ID from params
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const locale = getRequestLocale(request);
+  const t = await getTranslations({ locale });
 
-export async function PUT(request: NextRequest,
-    { params }: { params: Promise<{ id: string }> }) {
-    const locale = getRequestLocale(request);
-    const t = await getTranslations({
-        locale,
+  return handleApiAction(async () => {
+    const { id } = await params;
+    await requirePermission(Permission.ANNOUNCEMENT_UPDATE);
+
+    const { image, imagePublicId, isPublic } = await request.json();
+
+    const record = await getAnnouncementById(id, {
+      select: { image: true, imagePublicId: true },
     });
-    return handleApiAction(async () => {
-        const { id } = await params;
-        await requirePermission(Permission.ANNOUNCEMENT_UPDATE);
+    if (!record) {
+      throw new ApiError(t(translations.notFound), 404);
+    }
 
-        const { image, imagePublicId, isPublic } = await request.json();
+    const imageChanged = Boolean(image) && image !== record.image;
 
-        const record = await getAnnouncementById(id, { select: { image: true, imagePublicId: true } })
-        if (!record) {
-            throw new ApiError(translations.notFound, 404)
-        }
-        if (image && image !== record.imagePublicId) {
-            await deleteFromCloudinary(record.imagePublicId);
-        }
-        const updated = await database.announcement.update({
-            where: { id },
-            data: { image, imagePublicId, isPublic },
-        });
+    const updated = await database.announcement.update({
+      where: { id },
+      data: { image, imagePublicId, isPublic },
+    });
 
-        revalidateTag("announcements", { expire: 0 });
-        revalidateTag(`announcement-${id}`, { expire: 0 });
+    // Delete old image only when URL actually changed AND DB update succeeded
+    if (imageChanged) {
+      await deleteFromCloudinary(record.imagePublicId);
+    }
 
-        return {
-            ...updated,
-            message: t(translations.updatedSuccess),
-        };
-    }, t);
+    revalidateTag("announcements", { expire: 0 });
+    revalidateTag(`announcement-${id}`, { expire: 0 });
+
+    return {
+      ...updated,
+      message: t(translations.updatedSuccess),
+    };
+  }, t);
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-    const locale = getRequestLocale(request);
-    const t = await getTranslations({
-        locale,
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const locale = getRequestLocale(request);
+  const t = await getTranslations({ locale });
+
+  return handleApiAction(async () => {
+    await requirePermission(Permission.ANNOUNCEMENT_DELETE);
+    const { id } = await params;
+
+    const record = await getAnnouncementById(id, {
+      select: { image: true, imagePublicId: true },
     });
-    return handleApiAction(async () => {
-        // 1. Check Permission
-        await requirePermission(Permission.ANNOUNCEMENT_DELETE);
-        const { id } = await params;
+    if (!record) {
+      throw new ApiError(t(translations.notFound), 404);
+    }
 
-        // 2. Get Record to find Image Public ID
-        const record = await getAnnouncementById(id, { select: { image: true, imagePublicId: true } });
-        if (!record) {
-            throw new ApiError(translations.notFound, 404);
-        }
+    await database.announcement.delete({ where: { id } });
 
-        // 3. Delete Image from Cloud (if exists)
-        await deleteFromCloudinary(record.imagePublicId);
+    // Delete Cloudinary image only after DB delete succeeds
+    await deleteFromCloudinary(record.imagePublicId);
 
-        // 4. Delete Record from DB
-        await database.announcement.delete({
-            where: { id },
-        });
+    revalidateTag("announcements", { expire: 0 });
+    revalidateTag(`announcement-${id}`, { expire: 0 });
 
-        revalidateTag("announcements", { expire: 0 });
-        revalidateTag(`announcement-${id}`, { expire: 0 });
-
-        return {
-            id,
-            message: t(translations.deletedSuccess),
-        };
-    }, t);
+    return {
+      id,
+      message: t(translations.deletedSuccess),
+    };
+  }, t);
 }

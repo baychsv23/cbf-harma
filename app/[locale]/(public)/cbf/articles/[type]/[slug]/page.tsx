@@ -18,7 +18,8 @@ import { isEnglish } from "@/lib/utils/locale";
 import { ArticleCBF } from "@/lib/interface";
 import { selectDataOfArticle } from "@/lib/selectData";
 import { CATEGORY_SLUG_MAP } from "@/lib/constant";
-import ArticleViewCounter from "@/components/ArticleViewCounter";
+import ViewCounter from "@/components/ViewCounter";
+import { sanitizeRichHtml } from "@/lib/sanitize";
 import { translations } from "@/lib/translation";
 import BackButton from "@/components/ui-web/BackButton";
 
@@ -74,7 +75,7 @@ export default async function ArticleSingleCBFPage({
 
   return (
     <main className="min-h-screen bg-white text-gray-800 pb-20">
-      <ArticleViewCounter slug={slug} />
+      <ViewCounter type="articles" slug={slug} />
 
       {/* --- 1. Top Navigation Bar (Sticky & Glassmorphism) --- */}
       <div className="sticky top-0 z-30 bg-white/90 backdrop-blur-lg border-b border-gray-100 shadow-sm transition-all duration-300">
@@ -159,7 +160,9 @@ export default async function ArticleSingleCBFPage({
               wrap-break-word
             "
             >
-              <div dangerouslySetInnerHTML={{ __html: content || "" }} />
+              <div
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(content) }}
+              />
             </div>
           </div>
 

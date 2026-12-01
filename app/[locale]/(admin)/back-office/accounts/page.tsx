@@ -121,6 +121,10 @@ export default function AccountsPage() {
           );
           return false;
         }
+        if (newPassword.length < 6) {
+          Swal.showValidationMessage(t(translations.passwordLength));
+          return false;
+        }
         return { newPassword };
       },
     });
@@ -131,10 +135,10 @@ export default function AccountsPage() {
       closeProcessing();
 
       if (result.success) {
-        showSuccess(t(result.message));
+        showSuccess(result.message);
         reloadData();
       } else {
-        showError(t(result.message));
+        showError(result.message);
       }
     }
   };

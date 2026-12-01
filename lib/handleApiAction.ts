@@ -10,7 +10,7 @@ type ApiHandler<T> = () => Promise<T>;
 export async function handleApiAction<T>(
   handler: ApiHandler<T>,
   t?: (key: string) => string,
-  enableCache: boolean = false
+  enableCache: boolean = false,
 ) {
   try {
     const result = (await handler()) as any;
@@ -36,11 +36,17 @@ export async function handleApiAction<T>(
     return response;
   } catch (error: any) {
     logger.error("API Error Log:", error);
-    const status = error.status;
-    const message = error.message;
+
+    if (error instanceof ApiError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: error.status || 400 },
+      );
+    }
+
+    const translate = t || (await getTranslations());
 
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      const translate = t || (await getTranslations());
       switch (error.code) {
         case "P2002":
           return NextResponse.json(
@@ -60,17 +66,11 @@ export async function handleApiAction<T>(
       }
     }
 
-    if (error instanceof ApiError || (status && typeof status === "number")) {
-      return NextResponse.json(
-        { success: false, error: message },
-        { status: status || 400 },
-      );
-    }
-
+    // Never leak internal error messages on unhandled 500 errors
     return NextResponse.json(
       {
         success: false,
-        error: message,
+        error: translate(translations.unknown),
       },
       { status: 500 },
     );

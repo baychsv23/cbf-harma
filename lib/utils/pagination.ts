@@ -10,38 +10,42 @@ export const addSequenceNumbers = <T>(
   }));
 };
 
-export const simpleResponse = <T>(data: T[]) => {
-  return {
-    success: true,
-    data: data,
-  };
-};
-
 export const paginatedResponse = <T>(
   data: T[],
   total: number,
   page: number,
   limit: number,
 ) => {
+  const totalPages = Math.ceil(total / limit);
   return {
     success: true,
     data: addSequenceNumbers(data, page, limit),
     pagination: {
       currentPage: page,
-      totalPages: Math.ceil(total / limit),
+      totalPages,
       totalItems: total,
-      hasNext: page < Math.ceil(total / limit),
+      hasNext: page < totalPages,
       hasPrev: page > 1,
     },
   };
 };
 
 export const DEFAULT_LIMIT = 25;
+export const MAX_LIMIT = 100;
 export const DEFAULT_PAGE = 1;
 
 export function getPaginationParams(searchParams: URLSearchParams) {
-  const page = Number(searchParams.get("page")) || DEFAULT_PAGE;
-  const limit = Number(searchParams.get("limit")) || DEFAULT_LIMIT;
+  const rawPage = Number(searchParams.get("page"));
+  const rawLimit = Number(searchParams.get("limit"));
+
+  const page =
+    Number.isFinite(rawPage) && rawPage >= 1
+      ? Math.floor(rawPage)
+      : DEFAULT_PAGE;
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit >= 1
+      ? Math.min(MAX_LIMIT, Math.floor(rawLimit))
+      : DEFAULT_LIMIT;
 
   return { page, limit };
 }

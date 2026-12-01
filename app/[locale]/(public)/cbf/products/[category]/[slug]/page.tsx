@@ -18,7 +18,8 @@ import { getProductBySlug } from "@/lib/getDataSlug";
 import { BooleanState, CategorySub } from "@/generated/prisma/enums";
 import { selectDataOfProduct } from "@/lib/selectData";
 import { translations } from "@/lib/translation";
-import ProductViewCounter from "@/components/ProductViewCounter";
+import ViewCounter from "@/components/ViewCounter";
+import { sanitizeRichHtml } from "@/lib/sanitize";
 import BackButton from "@/components/ui-web/BackButton";
 
 // 1. Generate Metadata
@@ -54,8 +55,9 @@ export default async function ProductSingleCBFPage({
   const locale = await getLocale();
   const t = await getTranslations();
 
-  // 2. Fetch Data
+  // 2. Fetch Data (only active products are publicly accessible)
   const product = (await getProductBySlug(slug, {
+    where: { isActive: BooleanState.TRUE },
     select: selectDataOfProduct,
   })) as ProductCBF;
 
@@ -74,7 +76,7 @@ export default async function ProductSingleCBFPage({
 
   return (
     <main className="min-h-screen bg-[#F8F9FA] pb-20">
-      <ProductViewCounter slug={slug} />
+      <ViewCounter type="products" slug={slug} />
       {/* Top Navigation Bar */}
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-gray-100 mb-8 transition-all duration-300">
         <div className="container mx-auto px-4 max-w-6xl h-16 flex items-center">
@@ -211,7 +213,11 @@ export default async function ProductSingleCBFPage({
               "
               >
                 {indication ? (
-                  <div dangerouslySetInnerHTML={{ __html: indication }} />
+                  <div
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeRichHtml(indication),
+                    }}
+                  />
                 ) : (
                   <div className="flex flex-col items-center justify-center py-8 text-gray-400 gap-2 opacity-60">
                     <Info className="w-8 h-8" />
@@ -244,7 +250,11 @@ export default async function ProductSingleCBFPage({
                   wrap-break-word
                 "
                 >
-                  <div dangerouslySetInnerHTML={{ __html: administration }} />
+                  <div
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeRichHtml(administration),
+                    }}
+                  />
                 </div>
               </div>
             )}

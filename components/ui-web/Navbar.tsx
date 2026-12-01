@@ -9,8 +9,6 @@ import AntiSpamLink from "../AntiSpamLink";
 import {
   ICON_MAP,
   COLOR_THEMES,
-  ROLE_MENUS,
-  PERMISSION_MENUS,
   COMMON_PUBLIC,
   type MenuItem,
 } from "@/lib/menu-config";

@@ -119,7 +119,7 @@ export default function ProductFormModal({
         indicationLA: initialData.indicationLA || "",
         administrationEN: initialData.administrationEN || "",
         administrationLA: initialData.administrationLA || "",
-        symptomIds: initialData.symptom?.map((s: any) => s.id) || [],
+        symptomIds: initialData.symptoms?.map((s: any) => s.id) || [],
         slug: initialData.slug || "",
         productImagePublicId: initialData.productImagePublicId || "",
       });

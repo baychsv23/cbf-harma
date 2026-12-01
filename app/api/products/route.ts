@@ -1,5 +1,3 @@
-// app/warehouses/route.ts
-
 import { BooleanState, Permission } from "@/generated/prisma/enums";
 import { ApiError } from "@/lib/api-error";
 import { getProducts } from "@/lib/getData";
@@ -7,6 +5,7 @@ import { getRequestLocale } from "@/lib/getRequestLocale";
 import { handleApiAction } from "@/lib/handleApiAction";
 import { database } from "@/lib/prisma";
 import { requirePermission } from "@/lib/requirePermission";
+import { sanitizeRichHtml } from "@/lib/sanitize";
 import { translations } from "@/lib/translation";
 import { getPaginationParams, paginatedResponse } from "@/lib/utils/pagination";
 import { getTranslations } from "next-intl/server";
@@ -15,9 +14,8 @@ import { revalidateTag } from "next/cache";
 
 export async function GET(request: NextRequest) {
   const locale = getRequestLocale(request);
-  const t = await getTranslations({
-    locale,
-  });
+  const t = await getTranslations({ locale });
+
   return handleApiAction(async () => {
     await requirePermission(Permission.PRODUCT_VIEW);
 
@@ -65,27 +63,34 @@ export async function GET(request: NextRequest) {
       skip,
       limit,
       orderBy,
+      include: {
+        symptoms: { select: { id: true, nameEN: true, nameLA: true } },
+      },
     });
 
     return {
       message: t(translations.fetchSuccess),
       ...paginatedResponse(data, total, page, limit),
     };
-  });
+  }, t);
 }
+
 export async function POST(request: NextRequest) {
   const locale = getRequestLocale(request);
-  const t = await getTranslations({
-    locale,
-  });
+  const t = await getTranslations({ locale });
+
   return handleApiAction(async () => {
     const session = await requirePermission(Permission.PRODUCT_CREATE);
     const body = await request.json();
     const createdById = session.user.id;
+
     if (!body.nameEN || !body.nameLA || !body.sku || !body.slug) {
-      throw new ApiError(translations.allFiledRequired, 400);
+      throw new ApiError(t(translations.allFiledRequired), 400);
     }
-    const { symptomIds } = body;
+
+    const symptomIds: string[] = Array.isArray(body.symptomIds)
+      ? body.symptomIds
+      : [];
 
     const newProduct = await database.product.create({
       data: {
@@ -97,17 +102,17 @@ export async function POST(request: NextRequest) {
         genericName: body.genericName,
         dosage: body.dosage,
         packaging: body.packaging,
-        indicationEN: body.indicationEN,
-        indicationLA: body.indicationLA,
-        administrationEN: body.administrationEN,
-        administrationLA: body.administrationLA,
+        indicationEN: sanitizeRichHtml(body.indicationEN),
+        indicationLA: sanitizeRichHtml(body.indicationLA),
+        administrationEN: sanitizeRichHtml(body.administrationEN),
+        administrationLA: sanitizeRichHtml(body.administrationLA),
         category: body.category,
         categorySub: body.categorySub,
         productImage: body.productImage,
         productImagePublicId: body.productImagePublicId,
         isPrescription: body.isPrescription || BooleanState.FALSE,
         symptoms: {
-          connect: symptomIds.map((id: string) => ({ id })),
+          connect: symptomIds.map((id) => ({ id })),
         },
       },
       select: { id: true },

@@ -1,4 +1,3 @@
-import { Permission, Role } from "@/generated/prisma/enums";
 import { ApiError } from "@/lib/api-error";
 import { getAccountById } from "@/lib/getDataById";
 import { getRequestLocale } from "@/lib/getRequestLocale";
@@ -13,10 +12,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const locale = getRequestLocale(request);
+  const t = await getTranslations({ locale });
 
-  const t = await getTranslations({
-    locale,
-  });
   return handleApiAction(async () => {
     await requireAdmin();
     const { id } = await params;
@@ -31,11 +28,11 @@ export async function GET(
       },
     });
     if (!account) {
-      throw new ApiError(translations.notFound, 404);
+      throw new ApiError(t(translations.notFound), 404);
     }
     return {
       message: t(translations.fetchSuccess),
       data: account,
     };
-  });
+  }, t);
 }

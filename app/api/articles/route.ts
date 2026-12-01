@@ -1,5 +1,3 @@
-// app/warehouses/route.ts
-
 import { ArticleStatus, Permission } from "@/generated/prisma/enums";
 import { ApiError } from "@/lib/api-error";
 import { getArticles } from "@/lib/getData";
@@ -7,17 +5,29 @@ import { getRequestLocale } from "@/lib/getRequestLocale";
 import { handleApiAction } from "@/lib/handleApiAction";
 import { database } from "@/lib/prisma";
 import { requirePermission } from "@/lib/requirePermission";
+import { sanitizeRichHtml } from "@/lib/sanitize";
 import { translations } from "@/lib/translation";
 import { getPaginationParams, paginatedResponse } from "@/lib/utils/pagination";
 import { getTranslations } from "next-intl/server";
 import { NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 
+function getLaosYearMonth(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Vientiane",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(date);
+  return {
+    year: Number(parts.find((p) => p.type === "year")?.value),
+    month: Number(parts.find((p) => p.type === "month")?.value),
+  };
+}
+
 export async function GET(request: NextRequest) {
   const locale = getRequestLocale(request);
-  const t = await getTranslations({
-    locale,
-  });
+  const t = await getTranslations({ locale });
+
   return handleApiAction(async () => {
     await requirePermission(Permission.ARTICLE_VIEW);
     const searchParams = request.nextUrl.searchParams;
@@ -76,20 +86,18 @@ export async function GET(request: NextRequest) {
       message: t(translations.fetchSuccess),
       ...paginatedResponse(data, total, page, limit),
     };
-  });
+  }, t);
 }
+
 export async function POST(request: NextRequest) {
   const locale = getRequestLocale(request);
-  const t = await getTranslations({
-    locale,
-  });
+  const t = await getTranslations({ locale });
+
   return handleApiAction(async () => {
-    // 1. ตรวจสอบสิทธิ์ (ใช้ Permission.ARTICLE_CREATE)
     const session = await requirePermission(Permission.ARTICLE_CREATE);
     const body = await request.json();
     const creator = session.user.id;
 
-    // 2. Validate ข้อมูลที่จำเป็นต้องมี
     const {
       productIds,
       titleEN,
@@ -104,24 +112,22 @@ export async function POST(request: NextRequest) {
       contentImage,
       contentImagePublicId,
     } = body;
+
     if (!titleEN || !titleLA || !slug) {
-      throw new ApiError(translations.allFiledRequired, 400);
+      throw new ApiError(t(translations.allFiledRequired), 400);
     }
+
     const now = new Date();
+    const { year, month } = getLaosYearMonth(now);
+    const safeProductIds: string[] = Array.isArray(productIds) ? productIds : [];
 
-    const year = now.getFullYear(); // ปี เช่น 2026
-    const month = now.getMonth() + 1;
-
-    // รับ array ของ product IDs มาจากหน้าบ้าน
-
-    // 3. บันทึกลงฐานข้อมูล
     const newArticle = await database.article.create({
       data: {
         slug,
         titleEN,
         titleLA,
-        contentEN: contentEN || "", // กันค่า null
-        contentLA: contentLA || "",
+        contentEN: sanitizeRichHtml(contentEN),
+        contentLA: sanitizeRichHtml(contentLA),
         coverImage,
         coverImagePublicId,
         contentImage,
@@ -129,12 +135,11 @@ export async function POST(request: NextRequest) {
         type,
         status,
         publishedAt: status === ArticleStatus.PUBLISHED ? now : null,
-        year: year,
-        month: month,
+        year,
+        month,
         createdById: creator,
-        // Handle Relation: Tie-in Products (Many-to-Many)
         products: {
-          connect: productIds?.map((id: string) => ({ id })) || [],
+          connect: safeProductIds.map((id) => ({ id })),
         },
       },
       select: { id: true },
@@ -142,7 +147,6 @@ export async function POST(request: NextRequest) {
 
     revalidateTag("articles", { expire: 0 });
 
-    // 4. ส่งค่ากลับพร้อม Message
     return {
       ...newArticle,
       message: t(translations.createdSuccess),

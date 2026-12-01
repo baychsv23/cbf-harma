@@ -1,5 +1,5 @@
 
-import { Announcement, Article, Product, Symptom, User } from "@/generated/prisma/client";
+import { Announcement, Article, Product, User } from "@/generated/prisma/client";
 import { database } from "./prisma";
 import { unstable_cache } from "next/cache";
 
@@ -35,15 +35,6 @@ export const getArticleById = (id: string, params: GetDataByIdParams) => {
         async () => getDataById<Article>(database.article, id, params),
         [`article-by-id-${id}`, serialized],
         { tags: ["articles", `article-${id}`] }
-    )();
-};
-
-export const getSymptomById = (id: string, params: GetDataByIdParams) => {
-    const serialized = JSON.stringify(params || {});
-    return unstable_cache(
-        async () => getDataById<Symptom>(database.symptom, id, params),
-        [`symptom-by-id-${id}`, serialized],
-        { tags: ["symptoms", `symptom-${id}`] }
     )();
 };
 
